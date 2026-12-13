@@ -152,6 +152,10 @@ export function AdminPage() {
   const settingsKey = settingsLoading
     ? 'loading'
     : JSON.stringify([
+        settings.is_coming_soon,
+        settings.coming_soon_tagline,
+        settings.coming_soon_box_text,
+        settings.public_email,
         settings.site_name,
         settings.logo_url,
         settings.favicon_url,
@@ -175,7 +179,7 @@ export function AdminPage() {
   }> = [
     { id: 'dishes', label: 'Gerechten', icon: UtensilsCrossed },
     { id: 'brand', label: 'Huisstijl & Logo', icon: Palette },
-    { id: 'site', label: 'Home & Teksten', icon: FileText },
+    { id: 'site', label: 'Teksten & Foto’s', icon: FileText },
     { id: 'pages', label: 'Extra pagina’s', icon: FilePlus2 },
     { id: 'contact', label: 'Contact & Formulier', icon: SlidersHorizontal },
     { id: 'messages', label: 'Berichten', icon: Inbox, badge: unreadCount },

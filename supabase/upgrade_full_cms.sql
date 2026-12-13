@@ -32,7 +32,20 @@ alter table public.site_settings
   add column if not exists menu_disclaimer_title text not null default 'Allergenen & bereiding in onze keuken',
   add column if not exists menu_disclaimer_text text not null default 'Bij QISIR Amsterdam werken we met veel zorg en aandacht aan al onze verse gerechten. Omdat alle salades, dips, broodjes en gebak in dezelfde kleinschalige keuken worden bereid, kunnen sporen van allergenen en kruisbesmetting helaas nooit 100% worden uitgesloten. Heb je een ernstige voedselallergie of dieetwens? Neem gerust vooraf contact met ons op, dan denken we graag met je mee.',
   add column if not exists whatsapp_url text not null default '',
-  add column if not exists footer_text text not null default 'Kleinschalig café en cateringkeuken in Amsterdam voor dagverse salades, dips, hartige broodjes, gebak en de bekende Verwenbox.';
+  add column if not exists footer_text text not null default 'Kleinschalig café en cateringkeuken in Amsterdam voor dagverse salades, dips, hartige broodjes, gebak en de bekende Verwenbox.',
+  add column if not exists is_coming_soon boolean not null default true,
+  add column if not exists coming_soon_tagline text not null default 'delicious fresh salads · 100% halal',
+  add column if not exists coming_soon_location_label text not null default 'location:',
+  add column if not exists coming_soon_location_text text not null default 'amsterdam — opening soon',
+  add column if not exists coming_soon_box_text text not null default 'the best of traditional and modern kitchen in Amsterdam',
+  add column if not exists public_email text not null default 'info@qisir.nl';
+
+alter table public.site_settings
+  alter column public_email set default 'info@qisir.nl';
+
+update public.site_settings
+set public_email = 'info@qisir.nl'
+where id = 1 and coalesce(trim(public_email), '') = '';
 
 -- 2. Sta ook SVG-logo's toe in `site-images` bucket
 update storage.buckets

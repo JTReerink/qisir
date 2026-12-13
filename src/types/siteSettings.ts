@@ -50,6 +50,13 @@ export interface SiteSettings {
   announcement_text: string
   announcement_link: string
   announcement_link_label: string
+  // Tijdelijke startpagina (Coming Soon)
+  is_coming_soon: boolean
+  coming_soon_tagline: string
+  coming_soon_location_label: string
+  coming_soon_location_text: string
+  coming_soon_box_text: string
+  public_email: string
   // Home — Hero
   hero_eyebrow: string
   hero_badge: string
@@ -71,7 +78,7 @@ export interface SiteSettings {
   menu_subtitle: string
   menu_disclaimer_title: string
   menu_disclaimer_text: string
-  // Practical Info & Footer (geen openbaar e-mailadres tegen spam)
+  // Practical Info & Footer
   address: string
   opening_hours: OpeningHoursRow[]
   phone: string
@@ -199,6 +206,13 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcement_text: '',
   announcement_link: '',
   announcement_link_label: '',
+  is_coming_soon: true,
+  coming_soon_tagline: 'delicious fresh salads · 100% halal',
+  coming_soon_location_label: 'location:',
+  coming_soon_location_text: 'amsterdam — opening soon',
+  coming_soon_box_text:
+    'the best of traditional and modern kitchen in Amsterdam',
+  public_email: 'info@qisir.nl',
   hero_eyebrow: 'Amsterdam · Café & Cateringkeuken',
   hero_badge: '100% Halal & Dagvers',
   hero_badge_subtitle: 'Elke ochtend vers bereid in Amsterdam',
@@ -479,6 +493,27 @@ export function normalizeSiteSettings(
     announcement_text: str('announcement_text', ''),
     announcement_link: str('announcement_link', ''),
     announcement_link_label: str('announcement_link_label', ''),
+    is_coming_soon:
+      typeof raw.is_coming_soon === 'boolean'
+        ? raw.is_coming_soon
+        : DEFAULT_SITE_SETTINGS.is_coming_soon,
+    coming_soon_tagline: str(
+      'coming_soon_tagline',
+      DEFAULT_SITE_SETTINGS.coming_soon_tagline
+    ),
+    coming_soon_location_label: str(
+      'coming_soon_location_label',
+      DEFAULT_SITE_SETTINGS.coming_soon_location_label
+    ),
+    coming_soon_location_text: str(
+      'coming_soon_location_text',
+      DEFAULT_SITE_SETTINGS.coming_soon_location_text
+    ),
+    coming_soon_box_text: str(
+      'coming_soon_box_text',
+      DEFAULT_SITE_SETTINGS.coming_soon_box_text
+    ),
+    public_email: str('public_email', DEFAULT_SITE_SETTINGS.public_email),
     hero_eyebrow: str('hero_eyebrow', DEFAULT_SITE_SETTINGS.hero_eyebrow),
     hero_badge: str('hero_badge', DEFAULT_SITE_SETTINGS.hero_badge),
     hero_badge_subtitle: str(

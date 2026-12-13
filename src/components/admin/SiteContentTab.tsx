@@ -12,6 +12,7 @@ import {
   Camera,
   Loader2,
   Plus,
+  Rocket,
   Save,
   Sparkles,
   Trash2,
@@ -176,6 +177,22 @@ function SiteImageUploadSlot({
 export function SiteContentTab({ onToast }: SiteContentTabProps) {
   const { settings, setLocalSettings, refreshSettings } = useSiteSettings()
 
+  // Tijdelijke startpagina (Coming Soon)
+  const [isComingSoon, setIsComingSoon] = useState(settings.is_coming_soon)
+  const [comingSoonTagline, setComingSoonTagline] = useState(
+    settings.coming_soon_tagline
+  )
+  const [comingSoonLocationLabel, setComingSoonLocationLabel] = useState(
+    settings.coming_soon_location_label
+  )
+  const [comingSoonLocationText, setComingSoonLocationText] = useState(
+    settings.coming_soon_location_text
+  )
+  const [comingSoonBoxText, setComingSoonBoxText] = useState(
+    settings.coming_soon_box_text
+  )
+  const [publicEmail, setPublicEmail] = useState(settings.public_email)
+
   // Hero
   const [heroEyebrow, setHeroEyebrow] = useState(settings.hero_eyebrow)
   const [heroBadge, setHeroBadge] = useState(settings.hero_badge)
@@ -208,7 +225,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
     settings.menu_disclaimer_text
   )
 
-  // Praktische info & Footer (geen openbaar e-mailadres tegen spam)
+  // Praktische info & Footer
   const [address, setAddress] = useState(settings.address)
   const [phone, setPhone] = useState(settings.phone)
   const [whatsappUrl, setWhatsappUrl] = useState(settings.whatsapp_url)
@@ -232,6 +249,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
   const [compressingAbout, setCompressingAbout] = useState(false)
 
   const [saving, setSaving] = useState(false)
+  const [savingComingSoon, setSavingComingSoon] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -354,6 +372,55 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
     setOpeningHours((prev) => prev.filter((_, idx) => idx !== index))
   }
 
+  const handleSaveComingSoon = async () => {
+    setError(null)
+    setSavingComingSoon(true)
+
+    const comingSoonPayload = {
+      id: 1,
+      is_coming_soon: isComingSoon,
+      coming_soon_tagline: comingSoonTagline.trim(),
+      coming_soon_location_label: comingSoonLocationLabel.trim(),
+      coming_soon_location_text: comingSoonLocationText.trim(),
+      coming_soon_box_text: comingSoonBoxText.trim(),
+      public_email: publicEmail.trim(),
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      setLocalSettings({
+        ...settings,
+        ...comingSoonPayload,
+      })
+      setSavingComingSoon(false)
+      onToast(
+        isComingSoon
+          ? 'Tijdelijke startpagina opgeslagen (Coming Soon actief, demo-modus).'
+          : 'Volledige website is nu live op / (demo-modus).'
+      )
+      return
+    }
+
+    try {
+      const { error: upsertError } = await supabase
+        .from('site_settings')
+        .upsert(comingSoonPayload, { onConflict: 'id' })
+
+      if (upsertError) throw upsertError
+
+      await refreshSettings()
+      onToast(
+        isComingSoon
+          ? 'Tijdelijke startpagina opgeslagen (Coming Soon staat AAN).'
+          : 'Opgeslagen! De volledige QISIR Amsterdam website staat nu live op /.'
+      )
+    } catch (err) {
+      console.error('Fout bij opslaan Coming Soon-instellingen:', err)
+      setError(formatSaveError(err))
+    } finally {
+      setSavingComingSoon(false)
+    }
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -386,6 +453,12 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
       setLocalSettings({
         ...settings,
+        is_coming_soon: isComingSoon,
+        coming_soon_tagline: comingSoonTagline.trim(),
+        coming_soon_location_label: comingSoonLocationLabel.trim(),
+        coming_soon_location_text: comingSoonLocationText.trim(),
+        coming_soon_box_text: comingSoonBoxText.trim(),
+        public_email: publicEmail.trim(),
         hero_eyebrow: heroEyebrow.trim(),
         hero_badge: heroBadge.trim(),
         hero_badge_subtitle: heroBadgeSubtitle.trim(),
@@ -451,6 +524,12 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
       const updatePayload = {
         id: 1,
+        is_coming_soon: isComingSoon,
+        coming_soon_tagline: comingSoonTagline.trim(),
+        coming_soon_location_label: comingSoonLocationLabel.trim(),
+        coming_soon_location_text: comingSoonLocationText.trim(),
+        coming_soon_box_text: comingSoonBoxText.trim(),
+        public_email: publicEmail.trim(),
         hero_eyebrow: heroEyebrow.trim(),
         hero_badge: heroBadge.trim(),
         hero_badge_subtitle: heroBadgeSubtitle.trim(),
@@ -512,6 +591,12 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
       {/* Quick jump navigation */}
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
         <a
+          href="#cms-coming-soon"
+          className="shrink-0 rounded-full border border-[#259B8A]/35 bg-[#259B8A]/8 px-3.5 py-1.5 text-xs font-semibold text-[#1C7C6E] hover:bg-[#259B8A]/15"
+        >
+          Tijdelijke Startpagina
+        </a>
+        <a
           href="#cms-hero"
           className="shrink-0 rounded-full border border-[#E6E2D6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A2622] hover:border-[#259B8A]"
         >
@@ -549,6 +634,185 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
           <span>{error}</span>
         </div>
       )}
+
+      {/* 0. Tijdelijke Startpagina (Coming Soon) */}
+      <section
+        id="cms-coming-soon"
+        className={`qisir-card scroll-mt-24 space-y-5 rounded-3xl p-5 sm:p-7 ${
+          isComingSoon ? 'border-[#259B8A]/45 ring-1 ring-[#259B8A]/15' : ''
+        }`}
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="bg-qisir-gradient mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-xs">
+              <Rocket className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="font-display text-2xl font-medium text-[#1A2622]">
+                Tijdelijke Startpagina (Coming Soon)
+              </h2>
+              <p className="mt-1 text-sm text-[#51635C]">
+                {isComingSoon
+                  ? 'Actief: bezoekers op / zien alleen de minimalistische startpagina. De rest van de site (/menu, /contact, /admin) blijft via de directe link gewoon bereikbaar.'
+                  : 'Uitgeschakeld: bezoekers op / zien nu de volledige QISIR Amsterdam website met navigatiebalk en menukaart.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="toggle-is-coming-soon"
+            role="switch"
+            aria-checked={isComingSoon}
+            onClick={() => setIsComingSoon((v) => !v)}
+            className={`flex min-h-[54px] shrink-0 items-center justify-between gap-3.5 rounded-2xl border px-4 py-2.5 transition-all sm:justify-start ${
+              isComingSoon
+                ? 'border-[#259B8A] bg-[#259B8A]/10'
+                : 'border-[#D8D3C5] bg-[#FAF9F5]'
+            }`}
+          >
+            <div className="text-left leading-tight">
+              <span className="block text-sm font-bold text-[#1A2622]">
+                {isComingSoon ? 'Coming Soon AAN' : 'Volledige site LIVE'}
+              </span>
+              <span className="block text-xs text-[#51635C]">
+                {isComingSoon
+                  ? 'Klik om volledige site live te zetten'
+                  : 'Klik om tijdelijke pagina te tonen'}
+              </span>
+            </div>
+            <span
+              className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors ${
+                isComingSoon ? 'bg-[#259B8A]' : 'bg-[#C9C3B4]'
+              }`}
+            >
+              <span
+                className={`inline-block h-5.5 w-5.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                  isComingSoon ? 'translate-x-6.5' : 'translate-x-1'
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="cs-tagline-input"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Tagline onder het logo
+            </label>
+            <input
+              id="cs-tagline-input"
+              type="text"
+              value={comingSoonTagline}
+              onChange={(e) => setComingSoonTagline(e.target.value)}
+              placeholder="delicious fresh salads · 100% halal"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="cs-email-input"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              E-mailadres onderaan de tijdelijke pagina
+            </label>
+            <input
+              id="cs-email-input"
+              type="email"
+              value={publicEmail}
+              onChange={(e) => setPublicEmail(e.target.value)}
+              placeholder="info@qisir.nl"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+            <p className="mt-1 text-xs text-[#51635C]">
+              Laat leeg om standaard <strong>info@qisir.nl</strong> te tonen.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="cs-loc-label-input"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Locatie-kopje (vetgedrukt)
+            </label>
+            <input
+              id="cs-loc-label-input"
+              type="text"
+              value={comingSoonLocationLabel}
+              onChange={(e) => setComingSoonLocationLabel(e.target.value)}
+              placeholder="location:"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="cs-loc-text-input"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Locatie-tekst
+            </label>
+            <input
+              id="cs-loc-text-input"
+              type="text"
+              value={comingSoonLocationText}
+              onChange={(e) => setComingSoonLocationText(e.target.value)}
+              placeholder="amsterdam — opening soon"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="cs-box-text-input"
+            className="block text-sm font-semibold text-[#1A2622]"
+          >
+            Tekst in het gekleurde QISIR-vakje
+          </label>
+          <textarea
+            id="cs-box-text-input"
+            rows={2}
+            value={comingSoonBoxText}
+            onChange={(e) => setComingSoonBoxText(e.target.value)}
+            placeholder="the best of traditional and modern kitchen in Amsterdam"
+            className="mt-1.5 w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-3 text-base leading-relaxed text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE2] pt-4">
+          <p className="text-xs text-[#51635C]">
+            Tip: de Instagram-link hieronder bij onderdeel 4 wordt automatisch
+            gebruikt voor <em>&ldquo;follow us on instagram&rdquo;</em>.
+          </p>
+          <button
+            type="button"
+            id="save-coming-soon-btn"
+            onClick={() => void handleSaveComingSoon()}
+            disabled={savingComingSoon || saving}
+            className="btn-qisir-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl px-6 py-2 text-sm font-semibold disabled:opacity-60"
+          >
+            {savingComingSoon ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Opslaan...</span>
+              </>
+            ) : (
+              <>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                <span>Startpagina opslaan</span>
+              </>
+            )}
+          </button>
+        </div>
+      </section>
 
       {/* 1. Hero Section */}
       <section
