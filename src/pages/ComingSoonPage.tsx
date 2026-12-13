@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSiteSettings } from '../context/siteSettingsStore'
-import {
-  DEFAULT_SITE_SETTINGS,
-  normalizeExternalUrl,
-} from '../types/siteSettings'
+import { normalizeExternalUrl } from '../types/siteSettings'
 
 function ComingSoonLogo({
   logoUrl,
@@ -119,9 +116,13 @@ export function ComingSoonPage() {
 
   const primaryColor = settings.primary_color || '#259B8A'
   const secondaryColor = settings.secondary_color || '#BFC849'
+
+  const tagline = settings.coming_soon_tagline.trim()
+  const locationLabel = settings.coming_soon_location_label.trim()
+  const locationText = settings.coming_soon_location_text.trim()
+  const boxText = settings.coming_soon_box_text.trim()
   const instagramHref = normalizeExternalUrl(settings.instagram_url)
-  const emailAddress =
-    settings.public_email.trim() || DEFAULT_SITE_SETTINGS.public_email
+  const emailAddress = settings.public_email.trim()
 
   useEffect(() => {
     document.title = `${settings.site_name} — Opening Soon`
@@ -133,73 +134,69 @@ export function ComingSoonPage() {
       className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F5] px-6 py-12 text-center"
       style={{ color: primaryColor }}
     >
-      <div className="mx-auto flex w-full max-w-lg flex-col items-center">
-        {/* Accessible single H1 */}
-        <h1 className="sr-only">{settings.site_name}</h1>
+      {/* Accessible single H1 */}
+      <h1 className="sr-only">{settings.site_name}</h1>
 
-        {/* 1. Large Crisp QISIR Logo */}
-        <ComingSoonLogo
-          key={settings.logo_url ?? 'default-logo'}
-          logoUrl={settings.logo_url}
-          siteName={settings.site_name}
-          primaryColor={primaryColor}
-          secondaryColor={secondaryColor}
-        />
+      <div className="mx-auto flex w-full max-w-lg flex-col items-center gap-8 sm:gap-9">
+        {/* 1. Large Crisp QISIR Logo (+ optional Tagline) */}
+        <div className="flex flex-col items-center">
+          <ComingSoonLogo
+            key={settings.logo_url ?? 'default-logo'}
+            logoUrl={settings.logo_url}
+            siteName={settings.site_name}
+            primaryColor={primaryColor}
+            secondaryColor={secondaryColor}
+          />
 
-        {/* 2. Tagline directly beneath the logo */}
-        {settings.coming_soon_tagline.trim() && (
-          <p
-            id="coming-soon-tagline"
-            className="mt-5 font-display text-base font-normal tracking-[0.06em] sm:text-lg"
-            style={{ color: primaryColor }}
-          >
-            {settings.coming_soon_tagline}
-          </p>
-        )}
+          {tagline && (
+            <p
+              id="coming-soon-tagline"
+              className="mt-5 font-display text-base font-normal tracking-[0.06em] sm:text-lg"
+              style={{ color: primaryColor }}
+            >
+              {tagline}
+            </p>
+          )}
+        </div>
 
-        {/* 3. Compact Location Block */}
-        {(settings.coming_soon_location_label.trim() ||
-          settings.coming_soon_location_text.trim()) && (
-          <div id="coming-soon-location" className="mt-8 space-y-1">
-            {settings.coming_soon_location_label.trim() && (
+        {/* 2. Optional Compact Location Block */}
+        {(locationLabel || locationText) && (
+          <div id="coming-soon-location" className="space-y-1">
+            {locationLabel && (
               <p
                 className="text-sm font-bold tracking-[0.04em] sm:text-base"
                 style={{ color: primaryColor }}
               >
-                {settings.coming_soon_location_label}
+                {locationLabel}
               </p>
             )}
-            {settings.coming_soon_location_text.trim() && (
+            {locationText && (
               <p
                 className="whitespace-pre-line text-sm font-normal tracking-[0.03em] sm:text-base"
                 style={{ color: primaryColor }}
               >
-                {settings.coming_soon_location_text}
+                {locationText}
               </p>
             )}
           </div>
         )}
 
-        {/* 4. Filled QISIR Brand Box with White Text */}
-        {settings.coming_soon_box_text.trim() && (
-          <div
+        {/* 3. Main Centered Text in QISIR green (no box or border) */}
+        {boxText && (
+          <p
             id="coming-soon-box"
-            className="mt-9 w-full max-w-md rounded-2xl px-8 py-6 shadow-md shadow-[#259B8A]/15 sm:px-10 sm:py-7"
-            style={{
-              background: `linear-gradient(135deg, ${primaryColor} 0%, color-mix(in srgb, ${primaryColor} 84%, ${secondaryColor} 16%) 100%)`,
-            }}
+            className="max-w-md whitespace-pre-line font-display text-lg leading-relaxed font-normal tracking-[0.02em] text-balance sm:text-xl"
+            style={{ color: primaryColor }}
           >
-            <p className="font-display text-base leading-relaxed font-normal tracking-[0.02em] text-balance text-white sm:text-lg">
-              {settings.coming_soon_box_text}
-            </p>
-          </div>
+            {boxText}
+          </p>
         )}
 
-        {/* 5. Bottom Two Plain Text Links (NO borders, frames, or boxes) */}
+        {/* 4. Bottom Plain Text Links (NO borders, frames, or boxes) */}
         {(instagramHref || emailAddress) && (
           <nav
             aria-label="Contact en sociale media"
-            className="mt-9 flex flex-col items-center gap-3"
+            className="flex flex-col items-center gap-3"
           >
             {instagramHref && (
               <a

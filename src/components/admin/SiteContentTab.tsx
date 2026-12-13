@@ -701,7 +701,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               htmlFor="cs-tagline-input"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              Tagline onder het logo
+              Tagline onder het logo{' '}
+              <span className="font-normal text-[#51635C]">(optioneel)</span>
             </label>
             <input
               id="cs-tagline-input"
@@ -718,7 +719,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               htmlFor="cs-email-input"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              E-mailadres onderaan de tijdelijke pagina
+              E-mailadres onderaan de tijdelijke pagina{' '}
+              <span className="font-normal text-[#51635C]">(optioneel)</span>
             </label>
             <input
               id="cs-email-input"
@@ -728,9 +730,6 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               placeholder="info@qisir.nl"
               className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
             />
-            <p className="mt-1 text-xs text-[#51635C]">
-              Laat leeg om standaard <strong>info@qisir.nl</strong> te tonen.
-            </p>
           </div>
         </div>
 
@@ -740,7 +739,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               htmlFor="cs-loc-label-input"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              Locatie-kopje (vetgedrukt)
+              Locatie-kopje{' '}
+              <span className="font-normal text-[#51635C]">(optioneel)</span>
             </label>
             <input
               id="cs-loc-label-input"
@@ -757,7 +757,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               htmlFor="cs-loc-text-input"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              Locatie-tekst
+              Locatie-tekst{' '}
+              <span className="font-normal text-[#51635C]">(optioneel)</span>
             </label>
             <input
               id="cs-loc-text-input"
@@ -775,7 +776,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
             htmlFor="cs-box-text-input"
             className="block text-sm font-semibold text-[#1A2622]"
           >
-            Tekst in het gekleurde QISIR-vakje
+            Hoofdtekst op de tijdelijke startpagina{' '}
+            <span className="font-normal text-[#51635C]">(optioneel)</span>
           </label>
           <textarea
             id="cs-box-text-input"
@@ -789,8 +791,9 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE2] pt-4">
           <p className="text-xs text-[#51635C]">
-            Tip: de Instagram-link hieronder bij onderdeel 4 wordt automatisch
-            gebruikt voor <em>&ldquo;follow us on instagram&rdquo;</em>.
+            Tip: velden die je leeg laat worden automatisch verborgen op{' '}
+            <code>/</code>. De Instagram-link bij onderdeel 4 wordt gebruikt
+            voor <em>&ldquo;follow us on instagram&rdquo;</em>.
           </p>
           <button
             type="button"
