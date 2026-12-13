@@ -25,11 +25,11 @@ npm install
 npm run dev
 ```
 
-## 4. Deployen op Cloudflare Pages
-1. Koppel je Git-repository in **Cloudflare Pages**.
-2. Gebruik deze build-instellingen:
-   - **Framework preset:** Vite
+## 4. Deployen op Cloudflare (Workers & Pages)
+1. Ga in het Cloudflare Dashboard naar **Workers & Pages → + Create application → From Git repository** en kies je GitHub-repository.
+2. Laat de standaardinstellingen staan:
+   - **Project name:** `qisir`
    - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-3. Voeg onder **Settings → Environment variables** zowel `VITE_SUPABASE_URL` als `VITE_SUPABASE_ANON_KEY` toe.
-4. Het bestand `public/_redirects` (`/* /index.html 200`) zorgt automatisch dat directe bezoeken aan `/menu` en `/admin` altijd goed laden.
+   - **Deploy command:** `npx wrangler deploy`
+3. Voeg onder **Build variables** (of na de eerste deploy onder **Settings → Builds → Variables and secrets**) zowel `VITE_SUPABASE_URL` als `VITE_SUPABASE_ANON_KEY` toe en herdeploy indien nodig.
+4. Het bestand `wrangler.jsonc` (`"not_found_handling": "single-page-application"`) serveert automatisch `./dist` en zorgt dat directe bezoeken aan `/menu` en `/admin` altijd goed laden.
