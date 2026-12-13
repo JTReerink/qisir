@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -12,13 +12,44 @@ import {
 import { HalalBadge } from '../components/HalalBadge'
 import { InstagramIcon } from '../components/InstagramIcon'
 import { useSiteSettings } from '../context/siteSettingsStore'
-import { DEFAULT_CATEGORIES } from '../types/dish'
 import {
-  DEFAULT_CATEGORY_DESCRIPTIONS,
   formatInstagramHandle,
   normalizeExternalUrl,
   normalizeWhatsAppUrl,
+  type HighlightBlock,
 } from '../types/siteSettings'
+
+function HighlightCardWrapper({
+  link,
+  className,
+  children,
+}: {
+  link: string
+  className: string
+  children: ReactNode
+}) {
+  const trimmed = link.trim()
+  if (!trimmed) {
+    return <div className={className}>{children}</div>
+  }
+  if (trimmed.startsWith('/')) {
+    return (
+      <Link to={trimmed} className={className}>
+        {children}
+      </Link>
+    )
+  }
+  return (
+    <a
+      href={normalizeExternalUrl(trimmed)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
+      {children}
+    </a>
+  )
+}
 
 function HeroVisualCard({
   imageUrl,
@@ -154,11 +185,13 @@ function HeroVisualCard({
 
 function AboutVisualCard({
   imageUrl,
-  categoryDescriptions,
+  highlightsEyebrow,
+  highlightBlocks,
   siteName,
 }: {
   imageUrl: string | null
-  categoryDescriptions: Record<string, string>
+  highlightsEyebrow: string
+  highlightBlocks: HighlightBlock[]
   siteName: string
 }) {
   const [imgError, setImgError] = useState(false)
@@ -192,27 +225,34 @@ function AboutVisualCard({
       />
 
       <div className="relative">
-        <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
-          Ons assortiment
-        </p>
+        {highlightsEyebrow.trim() && (
+          <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
+            {highlightsEyebrow}
+          </p>
+        )}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {DEFAULT_CATEGORIES.map((category, idx) => (
-            <Link
-              key={category}
-              to={`/menu?categorie=${encodeURIComponent(category)}`}
-              className="group rounded-2xl border border-[#E6E2D6] bg-white p-4 transition-all hover:border-[#259B8A]/45 hover:shadow-sm"
+          {highlightBlocks.map((block, idx) => (
+            <HighlightCardWrapper
+              key={`${block.title}-${idx}`}
+              link={block.link}
+              className={`group block rounded-2xl border border-[#E6E2D6] bg-white p-4 transition-all ${
+                block.link.trim()
+                  ? 'hover:border-[#259B8A]/45 hover:shadow-sm'
+                  : ''
+              }`}
             >
               <span className="text-qisir-primary font-display text-xs font-semibold">
-                0{idx + 1}
+                {String(idx + 1).padStart(2, '0')}
               </span>
               <h3 className="mt-1 font-display text-lg font-medium text-[#1A2622] group-hover:opacity-80">
-                {category}
+                {block.title}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#51635C]">
-                {categoryDescriptions[category] ??
-                  DEFAULT_CATEGORY_DESCRIPTIONS[category]}
-              </p>
-            </Link>
+              {block.description.trim() && (
+                <p className="mt-1 text-xs leading-relaxed text-[#51635C]">
+                  {block.description}
+                </p>
+              )}
+            </HighlightCardWrapper>
           ))}
         </div>
       </div>
@@ -371,7 +411,8 @@ export function HomePage() {
               <AboutVisualCard
                 key={settings.about_image_url ?? 'no-about-img'}
                 imageUrl={settings.about_image_url}
-                categoryDescriptions={settings.category_descriptions}
+                highlightsEyebrow={settings.highlights_eyebrow}
+                highlightBlocks={settings.highlight_blocks}
                 siteName={settings.site_name}
               />
             </div>
@@ -379,14 +420,14 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Clean Typographic Category Bar (visible when an about photo is uploaded) */}
-      {settings.about_image_url && (
+      {/* Highlight Blocks Bar (shown underneath when an About photo IS uploaded) */}
+      {settings.about_image_url && settings.highlight_blocks.length > 0 && (
         <section aria-labelledby="assortiment-titel" className="pt-16 pb-2">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
-                  Op de menukaart
+                  {settings.highlights_eyebrow || 'Ons assortiment'}
                 </p>
                 <h2
                   id="assortiment-titel"
@@ -405,27 +446,32 @@ export function HomePage() {
             </div>
 
             <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {DEFAULT_CATEGORIES.map((category, idx) => (
-                <Link
-                  key={category}
-                  to={`/menu?categorie=${encodeURIComponent(category)}`}
-                  className="qisir-card qisir-card-hover group rounded-3xl p-5"
+              {settings.highlight_blocks.map((block, idx) => (
+                <HighlightCardWrapper
+                  key={`${block.title}-${idx}`}
+                  link={block.link}
+                  className={`qisir-card group block rounded-3xl p-5 ${
+                    block.link.trim() ? 'qisir-card-hover' : ''
+                  }`}
                 >
                   <span className="text-qisir-primary font-display text-xs font-semibold">
-                    0{idx + 1}
+                    {String(idx + 1).padStart(2, '0')}
                   </span>
                   <h3 className="mt-2 font-display text-xl font-normal text-[#1A2622]">
-                    {category}
+                    {block.title}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#51635C]">
-                    {settings.category_descriptions[category] ??
-                      DEFAULT_CATEGORY_DESCRIPTIONS[category]}
-                  </p>
-                  <span className="text-qisir-primary mt-4 inline-flex items-center gap-1 text-xs font-semibold">
-                    <span>Bekijken</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </Link>
+                  {block.description.trim() && (
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#51635C]">
+                      {block.description}
+                    </p>
+                  )}
+                  {block.link.trim() && (
+                    <span className="text-qisir-primary mt-4 inline-flex items-center gap-1 text-xs font-semibold">
+                      <span>Bekijken</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </span>
+                  )}
+                </HighlightCardWrapper>
               ))}
             </div>
           </div>
@@ -500,7 +546,7 @@ export function HomePage() {
               </address>
             </div>
 
-            {/* Contact, WhatsApp & Instagram */}
+            {/* Contact, WhatsApp & Instagram (zonder openbaar e-mailadres tegen spam) */}
             <div className="qisir-card flex flex-col justify-between rounded-3xl p-6 sm:p-7">
               <div>
                 <div className="flex items-center gap-3">
@@ -524,21 +570,6 @@ export function HomePage() {
                           aria-hidden="true"
                         />
                         <span>{settings.phone}</span>
-                      </a>
-                    </li>
-                  )}
-
-                  {settings.public_email.trim() && (
-                    <li>
-                      <a
-                        href={`mailto:${settings.public_email.trim()}`}
-                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
-                      >
-                        <Mail
-                          className="text-qisir-primary h-4 w-4 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span>{settings.public_email.trim()}</span>
                       </a>
                     </li>
                   )}

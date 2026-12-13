@@ -28,11 +28,7 @@ import {
   supabase,
   uploadSiteImage,
 } from '../../lib/supabase'
-import { DEFAULT_CATEGORIES } from '../../types/dish'
-import {
-  DEFAULT_CATEGORY_DESCRIPTIONS,
-  type OpeningHoursRow,
-} from '../../types/siteSettings'
+import type { HighlightBlock, OpeningHoursRow } from '../../types/siteSettings'
 
 interface SiteContentTabProps {
   onToast: (message: string) => void
@@ -190,16 +186,16 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
   const [heroSubtitle, setHeroSubtitle] = useState(settings.hero_subtitle)
   const [heroCtaText, setHeroCtaText] = useState(settings.hero_cta_text)
 
-  // Over ons & Categorieën
+  // Over ons & Aanpasbare Highlight-blokken
   const [aboutEyebrow, setAboutEyebrow] = useState(settings.about_eyebrow)
   const [aboutTitle, setAboutTitle] = useState(settings.about_title)
   const [aboutText, setAboutText] = useState(settings.about_text)
-  const [categoryDescriptions, setCategoryDescriptions] = useState<
-    Record<string, string>
-  >({
-    ...DEFAULT_CATEGORY_DESCRIPTIONS,
-    ...settings.category_descriptions,
-  })
+  const [highlightsEyebrow, setHighlightsEyebrow] = useState(
+    settings.highlights_eyebrow
+  )
+  const [highlightBlocks, setHighlightBlocks] = useState<HighlightBlock[]>(
+    settings.highlight_blocks
+  )
 
   // Menukaart-pagina teksten
   const [menuEyebrow, setMenuEyebrow] = useState(settings.menu_eyebrow)
@@ -212,10 +208,9 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
     settings.menu_disclaimer_text
   )
 
-  // Praktische info & Footer
+  // Praktische info & Footer (geen openbaar e-mailadres tegen spam)
   const [address, setAddress] = useState(settings.address)
   const [phone, setPhone] = useState(settings.phone)
-  const [publicEmail, setPublicEmail] = useState(settings.public_email)
   const [whatsappUrl, setWhatsappUrl] = useState(settings.whatsapp_url)
   const [instagramUrl, setInstagramUrl] = useState(settings.instagram_url)
   const [footerText, setFooterText] = useState(settings.footer_text)
@@ -297,6 +292,39 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
     }
   }
 
+  // Highlight blocks actions
+  const updateBlock = (
+    index: number,
+    patch: Partial<HighlightBlock>
+  ) => {
+    setHighlightBlocks((prev) =>
+      prev.map((block, idx) => (idx === index ? { ...block, ...patch } : block))
+    )
+  }
+
+  const moveBlock = (index: number, dir: -1 | 1) => {
+    setHighlightBlocks((prev) => {
+      const target = index + dir
+      if (target < 0 || target >= prev.length) return prev
+      const copy = [...prev]
+      const [moved] = copy.splice(index, 1)
+      copy.splice(target, 0, moved)
+      return copy
+    })
+  }
+
+  const addBlock = () => {
+    setHighlightBlocks((prev) => [
+      ...prev,
+      { title: '', description: '', link: '/menu' },
+    ])
+  }
+
+  const removeBlock = (index: number) => {
+    setHighlightBlocks((prev) => prev.filter((_, idx) => idx !== index))
+  }
+
+  // Opening hours actions
   const updateHourRow = (
     index: number,
     field: keyof OpeningHoursRow,
@@ -334,10 +362,13 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
       .map((row) => ({ day: row.day.trim(), hours: row.hours.trim() }))
       .filter((row) => row.day || row.hours)
 
-    const cleanedCategories: Record<string, string> = {}
-    for (const cat of DEFAULT_CATEGORIES) {
-      cleanedCategories[cat] = (categoryDescriptions[cat] ?? '').trim()
-    }
+    const cleanedBlocks = highlightBlocks
+      .map((block) => ({
+        title: block.title.trim(),
+        description: block.description.trim(),
+        link: block.link.trim(),
+      }))
+      .filter((block) => block.title || block.description)
 
     setSaving(true)
 
@@ -366,7 +397,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         about_title: aboutTitle.trim(),
         about_text: aboutText.trim(),
         about_image_url: nextAboutUrl,
-        category_descriptions: cleanedCategories,
+        highlights_eyebrow: highlightsEyebrow.trim(),
+        highlight_blocks: cleanedBlocks,
         menu_eyebrow: menuEyebrow.trim(),
         menu_title: menuTitle.trim(),
         menu_subtitle: menuSubtitle.trim(),
@@ -374,7 +406,6 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         menu_disclaimer_text: menuDisclaimerText.trim(),
         address: address.trim(),
         phone: phone.trim(),
-        public_email: publicEmail.trim(),
         whatsapp_url: whatsappUrl.trim(),
         instagram_url: instagramUrl.trim(),
         footer_text: footerText.trim(),
@@ -386,7 +417,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
       setRemoveHeroImage(false)
       setRemoveAboutImage(false)
       setSaving(false)
-      onToast('Alle paginateksten en foto’s zijn bijgewerkt (demo-modus).')
+      onToast('Alle teksten, blokken en foto’s bijgewerkt (demo-modus).')
       return
     }
 
@@ -431,7 +462,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         about_title: aboutTitle.trim(),
         about_text: aboutText.trim(),
         about_image_url: finalAboutUrl,
-        category_descriptions: cleanedCategories,
+        highlights_eyebrow: highlightsEyebrow.trim(),
+        highlight_blocks: cleanedBlocks,
         menu_eyebrow: menuEyebrow.trim(),
         menu_title: menuTitle.trim(),
         menu_subtitle: menuSubtitle.trim(),
@@ -439,7 +471,6 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         menu_disclaimer_text: menuDisclaimerText.trim(),
         address: address.trim(),
         phone: phone.trim(),
-        public_email: publicEmail.trim(),
         whatsapp_url: whatsappUrl.trim(),
         instagram_url: instagramUrl.trim(),
         footer_text: footerText.trim(),
@@ -465,7 +496,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
       setRemoveAboutImage(false)
 
       await refreshSettings()
-      onToast('Alle website-teksten en foto’s zijn opgeslagen!')
+      onToast('Alle website-teksten, blokken en foto’s zijn opgeslagen!')
     } catch (err) {
       if (uploadedHeroUrl) await deleteSiteImageFromStorage(uploadedHeroUrl)
       if (uploadedAboutUrl) await deleteSiteImageFromStorage(uploadedAboutUrl)
@@ -478,7 +509,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-      {/* Quick jump navigation inside the tab */}
+      {/* Quick jump navigation */}
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
         <a
           href="#cms-hero"
@@ -490,7 +521,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
           href="#cms-about"
           className="shrink-0 rounded-full border border-[#E6E2D6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A2622] hover:border-[#259B8A]"
         >
-          2. Over ons &amp; Categorieën
+          2. Over ons &amp; Blokken
         </a>
         <a
           href="#cms-menu-copy"
@@ -654,24 +685,25 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         </div>
       </section>
 
-      {/* 2. Over ons & Categorieën */}
+      {/* 2. Over ons & Volledig aanpasbare Highlight-blokken */}
       <section
         id="cms-about"
         className="qisir-card scroll-mt-24 space-y-5 rounded-3xl p-5 sm:p-7"
       >
         <div>
           <h2 className="font-display text-2xl font-medium text-[#1A2622]">
-            2. Over ons &amp; Categorie-omschrijvingen
+            2. Over ons &amp; Uitgelichte blokken
           </h2>
           <p className="mt-1 text-sm text-[#51635C]">
-            Vertel iets over jullie keuken, achtergrond of opening van de nieuwe vestiging.
+            Vertel over jullie keuken en pas de titels, teksten en links van de
+            uitgelichte blokken op de Homepagina volledig zelf aan.
           </p>
         </div>
 
         <SiteImageUploadSlot
           idPrefix="about-image"
           label="Sfeer- of keukenfoto bij Over ons"
-          description="Max. 1400px breed (~200 KB). Zonder foto tonen we de 4 overzichtelijke menucategorie-kaarten."
+          description="Max. 1400px breed (~200 KB). Zonder foto staan de uitgelichte blokken naast de Over ons-tekst; mét foto staan ze er overzichtelijk onder."
           existingUrl={settings.about_image_url}
           pendingImage={pendingAboutImage}
           markedForRemoval={removeAboutImage}
@@ -735,34 +767,144 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
           />
         </div>
 
-        <div className="border-t border-[#EFECE2] pt-4">
-          <h3 className="text-sm font-semibold text-[#1A2622]">
-            Korte omschrijvingen van de 4 categorie-kaarten op Home
-          </h3>
-          <div className="mt-3 grid gap-3.5 sm:grid-cols-2">
-            {DEFAULT_CATEGORIES.map((category) => (
+        {/* Fully Editable Highlight Blocks */}
+        <div className="border-t border-[#EFECE2] pt-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-[#1A2622]">
+                Uitgelichte blokken (bijv. 01 t/m 04)
+              </h3>
+              <p className="text-xs text-[#51635C]">
+                Pas per blok de titel, omschrijving en eventuele link aan, of voeg
+                blokken toe / verwijder ze.
+              </p>
+            </div>
+            <button
+              type="button"
+              id="add-highlight-block-btn"
+              onClick={addBlock}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#259B8A]/35 bg-[#259B8A]/10 px-3.5 py-2 text-xs font-semibold text-[#1C7C6E] hover:bg-[#259B8A]/15"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Blok toevoegen</span>
+            </button>
+          </div>
+
+          <div className="sm:max-w-sm">
+            <label
+              htmlFor="site-highlights-eyebrow"
+              className="block text-xs font-semibold text-[#1A2622]"
+            >
+              Kopje boven de blokken
+            </label>
+            <input
+              id="site-highlights-eyebrow"
+              type="text"
+              value={highlightsEyebrow}
+              onChange={(e) => setHighlightsEyebrow(e.target.value)}
+              placeholder="Ons assortiment"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D8D3C5] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-3">
+            {highlightBlocks.map((block, idx) => (
               <div
-                key={category}
-                className="rounded-2xl border border-[#E6E2D6] bg-[#FAF9F5] p-3.5"
+                key={idx}
+                className="rounded-2xl border border-[#E6E2D6] bg-[#FAF9F5] p-4 space-y-3"
               >
-                <label
-                  htmlFor={`cat-desc-${category}`}
-                  className="block text-xs font-semibold text-[#1A2622]"
-                >
-                  {category}
-                </label>
-                <textarea
-                  id={`cat-desc-${category}`}
-                  rows={2}
-                  value={categoryDescriptions[category] ?? ''}
-                  onChange={(e) =>
-                    setCategoryDescriptions((prev) => ({
-                      ...prev,
-                      [category]: e.target.value,
-                    }))
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-[#D8D3C5] bg-white px-3 py-2 text-sm text-[#1A2622] focus:border-[#259B8A] focus:outline-none"
-                />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-qisir-primary font-display text-xs font-bold tracking-wider uppercase">
+                    Blok {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveBlock(idx, -1)}
+                      aria-label={`Verplaats blok ${idx + 1} omhoog`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white text-[#1A2622] hover:border-[#259B8A] disabled:opacity-35"
+                    >
+                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === highlightBlocks.length - 1}
+                      onClick={() => moveBlock(idx, 1)}
+                      aria-label={`Verplaats blok ${idx + 1} omlaag`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white text-[#1A2622] hover:border-[#259B8A] disabled:opacity-35"
+                    >
+                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeBlock(idx)}
+                      aria-label={`Verwijder blok ${idx + 1}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white text-[#51635C] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor={`hb-title-${idx}`}
+                      className="block text-xs font-semibold text-[#1A2622]"
+                    >
+                      Titel van het blok
+                    </label>
+                    <input
+                      id={`hb-title-${idx}`}
+                      type="text"
+                      value={block.title}
+                      onChange={(e) =>
+                        updateBlock(idx, { title: e.target.value })
+                      }
+                      placeholder="Bijv. Salades & Dips"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D8D3C5] bg-white px-3.5 py-2 text-sm text-[#1A2622] focus:border-[#259B8A] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor={`hb-link-${idx}`}
+                      className="block text-xs font-semibold text-[#1A2622]"
+                    >
+                      Link bij klikken (optioneel)
+                    </label>
+                    <input
+                      id={`hb-link-${idx}`}
+                      type="text"
+                      value={block.link}
+                      onChange={(e) =>
+                        updateBlock(idx, { link: e.target.value })
+                      }
+                      placeholder="/menu of /over-ons of leeg laten"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D8D3C5] bg-white px-3.5 py-2 text-sm text-[#1A2622] focus:border-[#259B8A] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor={`hb-desc-${idx}`}
+                    className="block text-xs font-semibold text-[#1A2622]"
+                  >
+                    Korte omschrijving
+                  </label>
+                  <textarea
+                    id={`hb-desc-${idx}`}
+                    rows={2}
+                    value={block.description}
+                    onChange={(e) =>
+                      updateBlock(idx, { description: e.target.value })
+                    }
+                    placeholder="Korte tekst in dit blok..."
+                    className="mt-1 w-full rounded-xl border border-[#D8D3C5] bg-white px-3.5 py-2 text-sm text-[#1A2622] focus:border-[#259B8A] focus:outline-none"
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -868,7 +1010,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         </div>
       </section>
 
-      {/* 4. Practical Info, Opening Hours & Footer */}
+      {/* 4. Practical Info, Opening Hours & Footer (zonder openbaar e-mailveld tegen spam) */}
       <section
         id="cms-info"
         className="qisir-card scroll-mt-24 space-y-5 rounded-3xl p-5 sm:p-7"
@@ -879,6 +1021,8 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
           </h2>
           <p className="mt-1 text-sm text-[#51635C]">
             Wordt automatisch overal op de site bijgewerkt (Home, Contact en Footer).
+            E-mailberichten lopen veilig via het contactformulier zonder openbaar
+            e-mailadres.
           </p>
         </div>
 
@@ -899,7 +1043,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label
               htmlFor="site-phone"
@@ -913,23 +1057,6 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="020 - 123 4567"
-              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="site-public-email"
-              className="block text-sm font-semibold text-[#1A2622]"
-            >
-              Zichtbaar e-mailadres op de site (optioneel)
-            </label>
-            <input
-              id="site-public-email"
-              type="email"
-              value={publicEmail}
-              onChange={(e) => setPublicEmail(e.target.value)}
-              placeholder="hallo@qisiramsterdam.nl"
               className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
             />
           </div>
@@ -956,14 +1083,14 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               htmlFor="site-whatsapp"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              WhatsApp-nummer of link (optioneel)
+              WhatsApp-nummer of link
             </label>
             <input
               id="site-whatsapp"
               type="text"
               value={whatsappUrl}
               onChange={(e) => setWhatsappUrl(e.target.value)}
-              placeholder="Bijv. 0612345678 of https://wa.me/316..."
+              placeholder="0612345678 of wa.me/..."
               className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
             />
           </div>

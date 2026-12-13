@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
-  Mail,
   MapPin,
   MessageCircle,
   Phone,
@@ -297,11 +296,8 @@ export function ContactPage() {
             )}
           </div>
 
-          {/* Telefoon, E-mail, WhatsApp & Instagram */}
-          {(settings.phone.trim() ||
-            settings.public_email.trim() ||
-            whatsappHref ||
-            instagramHref) && (
+          {/* Telefoon, WhatsApp & Instagram */}
+          {(settings.phone.trim() || whatsappHref || instagramHref) && (
             <div className="qisir-card rounded-3xl p-6">
               <h2 className="font-display text-xl font-medium text-[#1A2622]">
                 Direct contact
@@ -318,20 +314,6 @@ export function ContactPage() {
                         aria-hidden="true"
                       />
                       <span>{settings.phone}</span>
-                    </a>
-                  </li>
-                )}
-                {settings.public_email.trim() && (
-                  <li>
-                    <a
-                      href={`mailto:${settings.public_email.trim()}`}
-                      className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
-                    >
-                      <Mail
-                        className="text-qisir-primary h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{settings.public_email.trim()}</span>
                     </a>
                   </li>
                 )}

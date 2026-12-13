@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
   Clock,
-  Mail,
   MapPin,
   Menu,
   MessageCircle,
@@ -31,11 +30,16 @@ export function Layout({ children }: LayoutProps) {
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null)
   const location = useLocation()
   const mobileMenuOpen = openMenuPath === location.pathname
-  const { settings } = useSiteSettings()
+  const { settings, pages } = useSiteSettings()
 
   const instagramHref = normalizeExternalUrl(settings.instagram_url)
   const instagramHandle = formatInstagramHandle(settings.instagram_url)
   const whatsappHref = normalizeWhatsAppUrl(settings.whatsapp_url)
+
+  const navCustomPages = pages.filter((p) => p.is_published && p.show_in_nav)
+  const footerCustomPages = pages.filter(
+    (p) => p.is_published && p.show_in_footer
+  )
 
   const showAnnouncement =
     settings.announcement_enabled && Boolean(settings.announcement_text.trim())
@@ -50,7 +54,7 @@ export function Layout({ children }: LayoutProps) {
   }, [location.pathname, location.hash])
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `relative px-3 py-2 text-sm font-medium transition-colors rounded-lg ${
+    `relative px-3 py-2 text-sm font-medium transition-colors rounded-lg whitespace-nowrap ${
       isActive
         ? 'text-qisir-primary bg-[#259B8A]/8'
         : 'text-[#1A2622]/80 hover:text-[#1A2622] hover:bg-[#1A2622]/4'
@@ -58,7 +62,6 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className="bg-qisir-surface flex min-h-screen flex-col text-[#1A2622]">
-      {/* Skip to main content link for accessibility */}
       <a
         href="#hoofdinhoud"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-[#259B8A] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
@@ -79,7 +82,7 @@ export function Layout({ children }: LayoutProps) {
               (announcementIsInternal ? (
                 <Link
                   to={announcementLink}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-xs font-semibold text-white underline-offset-2 transition-colors hover:bg-white/30"
+                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-white/30"
                 >
                   <span>
                     {settings.announcement_link_label.trim() || 'Meer info'}
@@ -91,7 +94,7 @@ export function Layout({ children }: LayoutProps) {
                   href={normalizeExternalUrl(announcementLink)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-xs font-semibold text-white underline-offset-2 transition-colors hover:bg-white/30"
+                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-white/30"
                 >
                   <span>
                     {settings.announcement_link_label.trim() || 'Meer info'}
@@ -118,7 +121,7 @@ export function Layout({ children }: LayoutProps) {
           {/* Desktop Navigation */}
           <nav
             aria-label="Hoofdnavigatie"
-            className="hidden items-center gap-1.5 md:flex"
+            className="hidden items-center gap-1 md:flex"
           >
             <NavLink to="/" end className={navLinkClass} id="nav-home-link">
               Home
@@ -126,28 +129,39 @@ export function Layout({ children }: LayoutProps) {
             <NavLink to="/menu" className={navLinkClass} id="nav-menu-link">
               Menukaart
             </NavLink>
+            {navCustomPages.map((page) => (
+              <NavLink
+                key={page.id}
+                to={`/${page.slug}`}
+                className={navLinkClass}
+              >
+                {page.title}
+              </NavLink>
+            ))}
             <NavLink to="/contact" className={navLinkClass} id="nav-contact-link">
               Contact
             </NavLink>
+
             {instagramHref && (
               <a
                 href={instagramHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 id="nav-instagram-link"
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[#1A2622]/80 transition-colors hover:bg-[#1A2622]/4 hover:text-[#1A2622]"
+                aria-label={`Instagram ${instagramHandle}`}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[#1A2622]/80 transition-colors hover:bg-[#1A2622]/4 hover:text-[#1A2622]"
               >
                 <InstagramIcon className="text-qisir-primary h-4 w-4" />
-                <span>{instagramHandle}</span>
+                <span className="hidden lg:inline">{instagramHandle}</span>
               </a>
             )}
 
-            <div className="ml-2 h-5 w-px bg-[#E6E2D6]" aria-hidden="true" />
+            <div className="ml-1.5 h-5 w-px bg-[#E6E2D6]" aria-hidden="true" />
 
             <Link
               to="/menu"
               id="nav-cta-menu"
-              className="btn-qisir-primary ml-2 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+              className="btn-qisir-primary ml-1.5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold whitespace-nowrap"
             >
               <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
               <span>Bekijk menu</span>
@@ -195,7 +209,7 @@ export function Layout({ children }: LayoutProps) {
                   }`
                 }
               >
-                Home &amp; Over ons
+                Home
               </NavLink>
               <NavLink
                 to="/menu"
@@ -209,6 +223,21 @@ export function Layout({ children }: LayoutProps) {
               >
                 Menukaart
               </NavLink>
+              {navCustomPages.map((page) => (
+                <NavLink
+                  key={page.id}
+                  to={`/${page.slug}`}
+                  className={({ isActive }) =>
+                    `flex min-h-[48px] items-center rounded-xl px-4 text-base font-medium transition-colors ${
+                      isActive
+                        ? 'text-qisir-primary bg-[#259B8A]/10'
+                        : 'text-[#1A2622] hover:bg-white'
+                    }`
+                  }
+                >
+                  {page.title}
+                </NavLink>
+              ))}
               <NavLink
                 to="/contact"
                 className={({ isActive }) =>
@@ -255,7 +284,7 @@ export function Layout({ children }: LayoutProps) {
         {children}
       </main>
 
-      {/* Dynamic Footer driven by site_settings */}
+      {/* Dynamic Footer (zonder openbaar e-mailadres tegen spam) */}
       <footer className="mt-16 border-t border-[#E6E2D6] bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-12">
@@ -289,26 +318,13 @@ export function Layout({ children }: LayoutProps) {
                 {settings.phone.trim() && (
                   <a
                     href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`}
-                    className="flex items-center gap-2.5 text-[#1A2622] transition-colors hover:opacity-80"
+                    className="flex items-center gap-2.5 text-[#1A2622] transition-opacity hover:opacity-80"
                   >
                     <Phone
                       className="text-qisir-primary h-4 w-4 shrink-0"
                       aria-hidden="true"
                     />
                     <span>{settings.phone}</span>
-                  </a>
-                )}
-
-                {settings.public_email.trim() && (
-                  <a
-                    href={`mailto:${settings.public_email.trim()}`}
-                    className="flex items-center gap-2.5 text-[#1A2622] transition-colors hover:opacity-80"
-                  >
-                    <Mail
-                      className="text-qisir-primary h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>{settings.public_email.trim()}</span>
                   </a>
                 )}
 
@@ -373,7 +389,7 @@ export function Layout({ children }: LayoutProps) {
               )}
             </div>
 
-            {/* Navigation */}
+            {/* Navigation + Custom Footer Pages */}
             <div className="md:col-span-3">
               <h2 className="font-display text-sm font-semibold tracking-wider text-[#1A2622] uppercase">
                 Navigatie
@@ -384,7 +400,7 @@ export function Layout({ children }: LayoutProps) {
                     to="/"
                     className="transition-colors hover:text-[#1A2622]"
                   >
-                    Home &amp; Over ons
+                    Home
                   </Link>
                 </li>
                 <li>
@@ -395,6 +411,16 @@ export function Layout({ children }: LayoutProps) {
                     Menukaart
                   </Link>
                 </li>
+                {footerCustomPages.map((page) => (
+                  <li key={page.id}>
+                    <Link
+                      to={`/${page.slug}`}
+                      className="transition-colors hover:text-[#1A2622]"
+                    >
+                      {page.title}
+                    </Link>
+                  </li>
+                ))}
                 <li>
                   <Link
                     to="/contact"
@@ -427,9 +453,7 @@ export function Layout({ children }: LayoutProps) {
                 className="bg-qisir-gradient h-2 w-2 rounded-full"
                 aria-hidden="true"
               />
-              <span>
-                {settings.hero_badge || '100% Halal & Dagvers'}
-              </span>
+              <span>{settings.hero_badge || '100% Halal & Dagvers'}</span>
             </p>
           </div>
         </div>

@@ -8,7 +8,9 @@ import {
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import {
   DEFAULT_SITE_SETTINGS,
+  normalizeCustomPage,
   normalizeSiteSettings,
+  type CustomPage,
   type SiteSettings,
 } from '../types/siteSettings'
 import {
@@ -32,9 +34,33 @@ async function fetchSiteSettingsFromSupabase(): Promise<SiteSettings> {
   return normalizeSiteSettings(data as Record<string, unknown> | null)
 }
 
+async function fetchPublishedPagesFromSupabase(): Promise<CustomPage[]> {
+  if (!supabase) return []
+
+  const { data, error } = await supabase
+    .from('pages')
+    .select('*')
+    .eq('is_published', true)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    // Gracefully return empty list if the `pages` table hasn't been created yet
+    console.warn('Kon extra pagina’s nog niet ophalen:', error.message)
+    return []
+  }
+
+  return (data ?? []).map((row) =>
+    normalizeCustomPage(row as Record<string, unknown>)
+  )
+}
+
 export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS)
+  const [pages, setPages] = useState<CustomPage[]>([])
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
+  const [pagesLoading, setPagesLoading] =
+    useState<boolean>(isSupabaseConfigured)
   const [error, setError] = useState<string | null>(null)
 
   const refreshSettings = useCallback(async () => {
@@ -57,6 +83,21 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const refreshPages = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setPagesLoading(false)
+      return
+    }
+
+    setPagesLoading(true)
+    try {
+      const nextPages = await fetchPublishedPagesFromSupabase()
+      setPages(nextPages)
+    } finally {
+      setPagesLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return
 
@@ -74,6 +115,15 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => {
         if (active) setLoading(false)
+      })
+
+    fetchPublishedPagesFromSupabase()
+      .then((nextPages) => {
+        if (!active) return
+        setPages(nextPages)
+      })
+      .finally(() => {
+        if (active) setPagesLoading(false)
       })
 
     return () => {
@@ -108,12 +158,24 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SiteSettingsContextValue>(
     () => ({
       settings,
+      pages,
       loading,
+      pagesLoading,
       error,
       refreshSettings,
+      refreshPages,
       setLocalSettings: setSettings,
+      setLocalPages: setPages,
     }),
-    [settings, loading, error, refreshSettings]
+    [
+      settings,
+      pages,
+      loading,
+      pagesLoading,
+      error,
+      refreshSettings,
+      refreshPages,
+    ]
   )
 
   return (

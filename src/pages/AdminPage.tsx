@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import {
   CheckCircle2,
   ExternalLink,
+  FilePlus2,
   FileText,
   Inbox,
   Info,
@@ -18,11 +19,12 @@ import { BrandSettingsTab } from '../components/admin/BrandSettingsTab'
 import { ContactSettingsTab } from '../components/admin/ContactSettingsTab'
 import { DishesTab } from '../components/admin/DishesTab'
 import { MessagesTab } from '../components/admin/MessagesTab'
+import { PagesTab } from '../components/admin/PagesTab'
 import { SiteContentTab } from '../components/admin/SiteContentTab'
 import { useSiteSettings } from '../context/siteSettingsStore'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
-type AdminTab = 'dishes' | 'brand' | 'site' | 'contact' | 'messages'
+type AdminTab = 'dishes' | 'brand' | 'site' | 'pages' | 'contact' | 'messages'
 
 export function AdminPage() {
   const { settings, loading: settingsLoading } = useSiteSettings()
@@ -159,6 +161,7 @@ export function AdminPage() {
         settings.hero_title,
         settings.hero_image_url,
         settings.about_image_url,
+        settings.highlight_blocks.length,
         settings.menu_title,
         settings.contact_fields.length,
         settings.opening_hours.length,
@@ -172,7 +175,8 @@ export function AdminPage() {
   }> = [
     { id: 'dishes', label: 'Gerechten', icon: UtensilsCrossed },
     { id: 'brand', label: 'Huisstijl & Logo', icon: Palette },
-    { id: 'site', label: 'Pagina’s & Teksten', icon: FileText },
+    { id: 'site', label: 'Home & Teksten', icon: FileText },
+    { id: 'pages', label: 'Extra pagina’s', icon: FilePlus2 },
     { id: 'contact', label: 'Contact & Formulier', icon: SlidersHorizontal },
     { id: 'messages', label: 'Berichten', icon: Inbox, badge: unreadCount },
   ]
@@ -235,7 +239,7 @@ export function AdminPage() {
           />
           <p>
             Je gebruikt de <strong className="font-semibold">demo-modus</strong>.
-            Alle 5 tabbladen werken lokaal; koppel Supabase via{' '}
+            Alle tabbladen werken lokaal; koppel Supabase via{' '}
             <code className="rounded bg-white px-1 text-xs">.env</code> voor
             permanente opslag.
           </p>
@@ -256,10 +260,10 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* 5 Clean Mobile-Friendly CMS Tabs */}
+      {/* 6 Clean Mobile-Friendly CMS Tabs */}
       <nav
         aria-label="Beheeronderdelen"
-        className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
+        className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
         role="tablist"
       >
         {tabs.map((tab) => {
@@ -273,7 +277,7 @@ export function AdminPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold transition-all ${
+              className={`flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-xs font-semibold transition-all sm:text-sm ${
                 active
                   ? 'btn-qisir-primary'
                   : 'border border-[#E6E2D6] bg-white text-[#1A2622] hover:border-[#259B8A]/45 hover:bg-[#FAF9F5]'
@@ -323,6 +327,8 @@ export function AdminPage() {
           ) : (
             <SiteContentTab key={`site-${settingsKey}`} onToast={handleToast} />
           ))}
+
+        {activeTab === 'pages' && <PagesTab onToast={handleToast} />}
 
         {activeTab === 'contact' &&
           (settingsLoading ? (

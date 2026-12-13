@@ -3,6 +3,12 @@ export interface OpeningHoursRow {
   hours: string
 }
 
+export interface HighlightBlock {
+  title: string
+  description: string
+  link: string
+}
+
 export type ContactFieldType = 'text' | 'email' | 'tel' | 'textarea' | 'select'
 
 export interface ContactField {
@@ -12,6 +18,22 @@ export interface ContactField {
   placeholder?: string
   required?: boolean
   options?: string[]
+}
+
+export interface CustomPage {
+  id: string
+  slug: string
+  title: string
+  subtitle: string | null
+  content: string
+  image_url: string | null
+  cta_label: string | null
+  cta_link: string | null
+  is_published: boolean
+  show_in_nav: boolean
+  show_in_footer: boolean
+  sort_order: number
+  created_at: string
 }
 
 export interface SiteSettings {
@@ -36,23 +58,23 @@ export interface SiteSettings {
   hero_subtitle: string
   hero_cta_text: string
   hero_image_url: string | null
-  // Home — Over ons & Categorieën
+  // Home — Over ons & Aanpasbare Highlight-blokken
   about_eyebrow: string
   about_title: string
   about_text: string
   about_image_url: string | null
-  category_descriptions: Record<string, string>
+  highlights_eyebrow: string
+  highlight_blocks: HighlightBlock[]
   // Menu Page Copy
   menu_eyebrow: string
   menu_title: string
   menu_subtitle: string
   menu_disclaimer_title: string
   menu_disclaimer_text: string
-  // Practical Info & Footer
+  // Practical Info & Footer (geen openbaar e-mailadres tegen spam)
   address: string
   opening_hours: OpeningHoursRow[]
   phone: string
-  public_email: string
   whatsapp_url: string
   instagram_url: string
   footer_text: string
@@ -78,16 +100,41 @@ export interface ContactMessage {
 export const DEFAULT_PRIMARY_COLOR = '#259B8A'
 export const DEFAULT_SECONDARY_COLOR = '#BFC849'
 
-export const DEFAULT_CATEGORY_DESCRIPTIONS: Record<string, string> = {
-  'Salades & Dips':
-    'Dagverse bulgursalades, kruidensalades en huisgemaakte mezze-dips.',
-  'Hartig & Broodjes':
-    'Knapperige börek, hartige hapjes en vers belegde broodjes.',
-  'Zoet & Gebak':
-    'Huisgemaakt gebak, pistache-lekkernijen en taartjes voor bij koffie of thee.',
-  'Boxen & Catering':
-    'Onze bekende Verwenbox en verzorgde 100% halal lunches om te delen.',
-}
+export const RESERVED_PAGE_SLUGS = new Set([
+  'menu',
+  'contact',
+  'admin',
+  'api',
+  'login',
+  'assets',
+])
+
+export const DEFAULT_HIGHLIGHT_BLOCKS: HighlightBlock[] = [
+  {
+    title: 'Salades & Dips',
+    description:
+      'Dagverse bulgursalades, kruidensalades en huisgemaakte mezze-dips.',
+    link: '/menu?categorie=Salades%20%26%20Dips',
+  },
+  {
+    title: 'Hartig & Broodjes',
+    description:
+      'Knapperige börek, hartige hapjes en vers belegde broodjes.',
+    link: '/menu?categorie=Hartig%20%26%20Broodjes',
+  },
+  {
+    title: 'Zoet & Gebak',
+    description:
+      'Huisgemaakt gebak, pistache-lekkernijen en taartjes voor bij koffie of thee.',
+    link: '/menu?categorie=Zoet%20%26%20Gebak',
+  },
+  {
+    title: 'Boxen & Catering',
+    description:
+      'Onze bekende Verwenbox en verzorgde 100% halal lunches om te delen.',
+    link: '/menu?categorie=Boxen%20%26%20Catering',
+  },
+]
 
 export const DEFAULT_CONTACT_FIELDS: ContactField[] = [
   {
@@ -165,7 +212,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   about_text:
     'Bij QISIR Amsterdam draait alles om verse kruiden, ambachtelijke recepten en gastvrijheid. Elke ochtend bereiden we onze salades, dips, hartige hapjes en gebak vers in eigen keuken.\n\nBinnenkort verwelkomen we je ook in onze nieuwe vestiging in Amsterdam om rustig te zitten voor lunch, thee en gebak — en gaat online vooruit bestellen live.',
   about_image_url: null,
-  category_descriptions: DEFAULT_CATEGORY_DESCRIPTIONS,
+  highlights_eyebrow: 'Ons assortiment',
+  highlight_blocks: DEFAULT_HIGHLIGHT_BLOCKS,
   menu_eyebrow: 'Dagvers bereid in Amsterdam',
   menu_title: 'Onze Menukaart',
   menu_subtitle:
@@ -177,7 +225,6 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     'QISIR Amsterdam\nNieuwe vestiging — Amsterdam\nExact adres volgt binnenkort',
   opening_hours: DEFAULT_OPENING_HOURS,
   phone: '',
-  public_email: '',
   whatsapp_url: '',
   instagram_url: 'https://www.instagram.com/qisir_amsterdam/',
   footer_text:
@@ -200,6 +247,16 @@ const VALID_FIELD_TYPES: readonly ContactFieldType[] = [
 
 function isHexColor(val: unknown): val is string {
   return typeof val === 'string' && /^#[0-9a-fA-F]{6}$/.test(val.trim())
+}
+
+export function slugifyPageTitle(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 60)
 }
 
 export function normalizeOpeningHours(raw: unknown): OpeningHoursRow[] {
@@ -244,7 +301,58 @@ export function normalizeOpeningHours(raw: unknown): OpeningHoursRow[] {
       }
       return null
     })
-    .filter((row): row is OpeningHoursRow => Boolean(row && (row.day || row.hours)))
+    .filter((row): row is OpeningHoursRow =>
+      Boolean(row && (row.day || row.hours))
+    )
+}
+
+export function normalizeHighlightBlocks(
+  rawBlocks: unknown,
+  legacyCategoryDescriptions?: unknown
+): HighlightBlock[] {
+  if (rawBlocks !== undefined && rawBlocks !== null) {
+    let parsed: unknown = rawBlocks
+    if (typeof rawBlocks === 'string') {
+      try {
+        parsed = JSON.parse(rawBlocks)
+      } catch {
+        parsed = null
+      }
+    }
+
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((item): HighlightBlock | null => {
+          if (!item || typeof item !== 'object') return null
+          const obj = item as Record<string, unknown>
+          const title = String(obj.title ?? '').trim()
+          const description = String(obj.description ?? '').trim()
+          const link = String(obj.link ?? '').trim()
+          if (!title && !description) return null
+          return { title, description, link }
+        })
+        .filter((b): b is HighlightBlock => b !== null)
+    }
+  }
+
+  // Fallback smoothly to legacy category_descriptions map if present
+  if (
+    legacyCategoryDescriptions &&
+    typeof legacyCategoryDescriptions === 'object' &&
+    !Array.isArray(legacyCategoryDescriptions)
+  ) {
+    const legacyMap = legacyCategoryDescriptions as Record<string, unknown>
+    return DEFAULT_HIGHLIGHT_BLOCKS.map((block) => ({
+      ...block,
+      description:
+        typeof legacyMap[block.title] === 'string' &&
+        (legacyMap[block.title] as string).trim()
+          ? (legacyMap[block.title] as string).trim()
+          : block.description,
+    }))
+  }
+
+  return DEFAULT_HIGHLIGHT_BLOCKS
 }
 
 export function normalizeContactFields(raw: unknown): ContactField[] {
@@ -306,17 +414,34 @@ export function normalizeContactFields(raw: unknown): ContactField[] {
     .filter((f): f is ContactField => f !== null)
 }
 
-function normalizeCategoryDescriptions(raw: unknown): Record<string, string> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return DEFAULT_CATEGORY_DESCRIPTIONS
+export function normalizeCustomPage(
+  row: Record<string, unknown>
+): CustomPage {
+  return {
+    id: String(row.id ?? ''),
+    slug: String(row.slug ?? '').trim().toLowerCase(),
+    title: String(row.title ?? '').trim(),
+    subtitle: typeof row.subtitle === 'string' && row.subtitle.trim() ? row.subtitle : null,
+    content: typeof row.content === 'string' ? row.content : '',
+    image_url:
+      typeof row.image_url === 'string' && row.image_url.trim()
+        ? row.image_url.trim()
+        : null,
+    cta_label:
+      typeof row.cta_label === 'string' && row.cta_label.trim()
+        ? row.cta_label.trim()
+        : null,
+    cta_link:
+      typeof row.cta_link === 'string' && row.cta_link.trim()
+        ? row.cta_link.trim()
+        : null,
+    is_published: row.is_published === undefined ? true : Boolean(row.is_published),
+    show_in_nav: row.show_in_nav === undefined ? true : Boolean(row.show_in_nav),
+    show_in_footer:
+      row.show_in_footer === undefined ? true : Boolean(row.show_in_footer),
+    sort_order: Number(row.sort_order ?? 0),
+    created_at: String(row.created_at ?? ''),
   }
-  const merged: Record<string, string> = { ...DEFAULT_CATEGORY_DESCRIPTIONS }
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof v === 'string') {
-      merged[k] = v
-    }
-  }
-  return merged
 }
 
 export function normalizeSiteSettings(
@@ -368,7 +493,12 @@ export function normalizeSiteSettings(
     about_title: str('about_title', DEFAULT_SITE_SETTINGS.about_title),
     about_text: str('about_text', DEFAULT_SITE_SETTINGS.about_text),
     about_image_url: nullableStr('about_image_url'),
-    category_descriptions: normalizeCategoryDescriptions(
+    highlights_eyebrow: str(
+      'highlights_eyebrow',
+      DEFAULT_SITE_SETTINGS.highlights_eyebrow
+    ),
+    highlight_blocks: normalizeHighlightBlocks(
+      raw.highlight_blocks,
       raw.category_descriptions
     ),
     menu_eyebrow: str('menu_eyebrow', DEFAULT_SITE_SETTINGS.menu_eyebrow),
@@ -388,7 +518,6 @@ export function normalizeSiteSettings(
         ? normalizeOpeningHours(raw.opening_hours)
         : DEFAULT_SITE_SETTINGS.opening_hours,
     phone: str('phone', DEFAULT_SITE_SETTINGS.phone),
-    public_email: str('public_email', DEFAULT_SITE_SETTINGS.public_email),
     whatsapp_url: str('whatsapp_url', DEFAULT_SITE_SETTINGS.whatsapp_url),
     instagram_url: str('instagram_url', DEFAULT_SITE_SETTINGS.instagram_url),
     footer_text: str('footer_text', DEFAULT_SITE_SETTINGS.footer_text),
@@ -437,7 +566,6 @@ export function normalizeWhatsAppUrl(input: string): string {
   const trimmed = input.trim()
   if (!trimmed) return ''
   if (/^https?:\/\//i.test(trimmed)) return trimmed
-  // Convert Dutch/international phone number to wa.me link
   let digits = trimmed.replace(/[^\d+]/g, '')
   if (digits.startsWith('00')) digits = digits.slice(2)
   else if (digits.startsWith('+')) digits = digits.slice(1)

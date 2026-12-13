@@ -140,7 +140,7 @@ export function deleteDishImageFromStorage(
 
 export function uploadSiteImage(
   file: File,
-  prefix: 'hero' | 'about' | 'logo' | 'favicon'
+  prefix: 'hero' | 'about' | 'logo' | 'favicon' | 'page'
 ) {
   return uploadImageToBucket(SITE_IMAGES_BUCKET, file, prefix)
 }

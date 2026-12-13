@@ -289,21 +289,79 @@ alter table public.site_settings
   add column if not exists hero_eyebrow text not null default 'Amsterdam · Café & Cateringkeuken',
   add column if not exists hero_badge_subtitle text not null default 'Elke ochtend vers bereid in Amsterdam',
   add column if not exists about_eyebrow text not null default 'Onze keuken',
-  add column if not exists category_descriptions jsonb not null default '{
-    "Salades & Dips": "Dagverse bulgursalades, kruidensalades en huisgemaakte mezze-dips.",
-    "Hartig & Broodjes": "Knapperige börek, hartige hapjes en vers belegde broodjes.",
-    "Zoet & Gebak": "Huisgemaakt gebak, pistache-lekkernijen en taartjes voor bij koffie of thee.",
-    "Boxen & Catering": "Onze bekende Verwenbox en verzorgde 100% halal lunches om te delen."
-  }'::jsonb,
+  add column if not exists highlights_eyebrow text not null default 'Ons assortiment',
+  add column if not exists highlight_blocks jsonb not null default '[
+    {"title": "Salades & Dips", "description": "Dagverse bulgursalades, kruidensalades en huisgemaakte mezze-dips.", "link": "/menu?categorie=Salades%20%26%20Dips"},
+    {"title": "Hartig & Broodjes", "description": "Knapperige börek, hartige hapjes en vers belegde broodjes.", "link": "/menu?categorie=Hartig%20%26%20Broodjes"},
+    {"title": "Zoet & Gebak", "description": "Huisgemaakt gebak, pistache-lekkernijen en taartjes voor bij koffie of thee.", "link": "/menu?categorie=Zoet%20%26%20Gebak"},
+    {"title": "Boxen & Catering", "description": "Onze bekende Verwenbox en verzorgde 100% halal lunches om te delen.", "link": "/menu?categorie=Boxen%20%26%20Catering"}
+  ]'::jsonb,
   add column if not exists menu_eyebrow text not null default 'Dagvers bereid in Amsterdam',
   add column if not exists menu_title text not null default 'Onze Menukaart',
   add column if not exists menu_subtitle text not null default 'Ontdek onze verse salades & dips, hartige hapjes, broodjes, huisgemaakt gebak en cateringboxen. Gebruik de filters om eenvoudig rekening te houden met allergenen.',
   add column if not exists menu_disclaimer_title text not null default 'Allergenen & bereiding in onze keuken',
   add column if not exists menu_disclaimer_text text not null default 'Bij QISIR Amsterdam werken we met veel zorg en aandacht aan al onze verse gerechten. Omdat alle salades, dips, broodjes en gebak in dezelfde kleinschalige keuken worden bereid, kunnen sporen van allergenen en kruisbesmetting helaas nooit 100% worden uitgesloten. Heb je een ernstige voedselallergie of dieetwens? Neem gerust vooraf contact met ons op, dan denken we graag met je mee.',
-  add column if not exists public_email text not null default '',
   add column if not exists whatsapp_url text not null default '',
   add column if not exists footer_text text not null default 'Kleinschalig café en cateringkeuken in Amsterdam voor dagverse salades, dips, hartige broodjes, gebak en de bekende Verwenbox.';
 
 update storage.buckets
 set allowed_mime_types = array['image/webp', 'image/jpeg', 'image/png', 'image/svg+xml']
 where id = 'site-images';
+
+-- 8. Tabel: `pages` (eigen extra CMS-pagina's zoals /over-ons, /catering, enz.)
+create table if not exists public.pages (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null,
+  subtitle text,
+  content text not null default '',
+  image_url text,
+  cta_label text,
+  cta_link text,
+  is_published boolean not null default true,
+  show_in_nav boolean not null default true,
+  show_in_footer boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_pages_sort_created
+  on public.pages (sort_order asc, created_at asc);
+
+alter table public.pages enable row level security;
+
+drop policy if exists "Gepubliceerde paginas zijn publiek leesbaar" on public.pages;
+create policy "Gepubliceerde paginas zijn publiek leesbaar"
+  on public.pages
+  for select
+  to anon
+  using (is_published = true);
+
+drop policy if exists "Beheerders mogen alle paginas lezen" on public.pages;
+create policy "Beheerders mogen alle paginas lezen"
+  on public.pages
+  for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Beheerders mogen paginas aanmaken" on public.pages;
+create policy "Beheerders mogen paginas aanmaken"
+  on public.pages
+  for insert
+  to authenticated
+  with check (true);
+
+drop policy if exists "Beheerders mogen paginas bewerken" on public.pages;
+create policy "Beheerders mogen paginas bewerken"
+  on public.pages
+  for update
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "Beheerders mogen paginas verwijderen" on public.pages;
+create policy "Beheerders mogen paginas verwijderen"
+  on public.pages
+  for delete
+  to authenticated
+  using (true);
