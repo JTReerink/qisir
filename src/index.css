@@ -149,3 +149,14 @@
   background-size: 800px 100%;
   animation: shimmer 1.5s infinite linear;
 }
+
+/* True visible viewport height on mobile browsers (excludes address & nav bars) */
+.min-h-viewport {
+  min-height: 100vh;
+}
+
+@supports (min-height: 100dvh) {
+  .min-h-viewport {
+    min-height: 100dvh;
+  }
+}

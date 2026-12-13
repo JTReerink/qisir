@@ -16,7 +16,7 @@ function RootRoute() {
   if (loading) {
     return (
       <div
-        className="flex min-h-screen items-center justify-center bg-[#FAF9F5]"
+        className="min-h-viewport flex items-center justify-center bg-[#FAF9F5]"
         aria-busy="true"
         aria-label="Website wordt geladen"
       >

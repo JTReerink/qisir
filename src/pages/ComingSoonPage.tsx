@@ -126,12 +126,25 @@ export function ComingSoonPage() {
 
   useEffect(() => {
     document.title = `${settings.site_name} — Opening Soon`
-  }, [settings.site_name])
+
+    const themeMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    )
+    if (themeMeta) {
+      themeMeta.content = '#FAF9F5'
+    }
+
+    return () => {
+      if (themeMeta) {
+        themeMeta.content = primaryColor
+      }
+    }
+  }, [settings.site_name, primaryColor])
 
   return (
     <main
       id="coming-soon-page"
-      className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F5] px-6 py-12 text-center"
+      className="min-h-viewport flex flex-col items-center justify-center bg-[#FAF9F5] px-6 pt-8 pb-14 text-center sm:py-12"
       style={{ color: primaryColor }}
     >
       {/* Accessible single H1 */}
