@@ -559,7 +559,7 @@ export function DishFormModal({
                 htmlFor="dish-sort-order-input"
                 className="block text-sm font-semibold text-[#1A2622]"
               >
-                Volgorde (sort_order)
+                Volgorde op menukaart
               </label>
               <input
                 id="dish-sort-order-input"

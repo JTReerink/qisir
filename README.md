@@ -6,19 +6,21 @@ Moderne, toegankelijke website voor **QISIR Amsterdam** (*"Delicious fresh salad
 - **`/` (Home / Over QISIR):** Volledig dynamisch uit `site_settings` (`id = 1`). Toont eigen `hero_image_url` en `about_image_url` (of een rustige typografische QISIR-kaart als er nog geen foto is geüpload), plus openingstijden, adres, telefoon en Instagram.
 - **`/menu` (Menukaart):** Haalt alle gerechten live op uit Supabase (`dishes`), gegroepeerd per categorie met interactieve allergenenfilters, beschikbaarheid-toggle, QISIR-placeholder en allergenen-disclaimer.
 - **`/contact` (Contact & Catering):** Dynamisch formulier opgebouwd uit `site_settings.contact_fields` (`text`, `email`, `tel`, `textarea`, `select`), anti-spam honeypot, directe opslag in `contact_messages` en e-mailnotificatie via Cloudflare Worker `POST /api/contact`.
-- **`/admin` (Beheer — 4 mobielvriendelijke tabbladen):**
-  1. **Gerechten:** Menukaart beheren, directe beschikbaarheidsschakelaar, foto-compressie (`dish-images`, max. 1200px, ~150 KB).
-  2. **Teksten & Foto's:** Alle website-teksten, openingstijden-rijen en eigen `hero_image_url` / `about_image_url` uploaden met compressie (`site-images`, max. 1400px, ~200 KB).
-  3. **Contact & Formulier:** Ontvangend e-mailadres in `private_settings`, contactteksten en een visuele **Formulier-bouwer** voor `contact_fields`.
-  4. **Berichten:** Ingezonden berichten uit `contact_messages` lezen, als gelezen/ongelezen markeren of verwijderen.
+- **`/admin` (Volledig klant-CMS — 5 mobielvriendelijke tabbladen):**
+  1. **Gerechten:** Menukaart beheren, directe beschikbaarheidsschakelaar, prijzen, allergenen en foto-compressie (`dish-images`, max. 1200px, ~150 KB).
+  2. **Huisstijl & Logo:** Eigen logo uploaden (PNG/WebP/SVG met transparantie), browser-icoon (favicon), bedrijfsnaam, slogan, tijdelijke aankondigingsbalk bovenaan de site en huisstijlkleuren (met herstelknop).
+  3. **Pagina's & Teksten:** Alle teksten en eigen foto's van Home (hero, Over ons, 4 categorie-omschrijvingen), Menukaart (titel, intro, allergenen-disclaimer) en Praktische info (adres, openingstijden, telefoon, publiek e-mailadres, WhatsApp, Instagram, footer).
+  4. **Contact & Formulier:** Privé ontvangst-e-mailadres (`private_settings`), contactteksten en de visuele **Formulier-bouwer**.
+  5. **Berichten:** Ingezonden berichten uit `contact_messages` lezen, als gelezen/ongelezen markeren of verwijderen.
 
-## 1. Logo toevoegen
-Plaats het officiële QISIR-logo als `public/logo.png`. Zolang `public/logo.png` ontbreekt, toont de website automatisch het QISIR-penseelstreek SVG-embleem.
+## 1. Logo instellen
+Je klant kan het logo direct zelf uploaden in **`/admin` → Huisstijl & Logo** (PNG, WebP of SVG met transparante achtergrond). Zolang er geen logo is geüpload, toont de site automatisch het QISIR-embleem.
 
 ## 2. Supabase instellen
-1. Voer [`supabase/schema.sql`](./supabase/schema.sql) uit in de **Supabase SQL Editor**. Dit maakt de tabellen `dishes`, `site_settings`, `private_settings` en `contact_messages` aan, inclusief RLS-regels en de Storage buckets `dish-images` en `site-images`.
-2. Maak onder **Authentication → Users** een beheerdersaccount aan (e-mail + wachtwoord) voor `/admin`.
-3. Kopieer `.env.example` naar `.env` voor lokaal ontwikkelen.
+1. Voor een nieuwe database: voer [`supabase/schema.sql`](./supabase/schema.sql) uit in de **Supabase SQL Editor**.
+2. Heb je al een bestaande `site_settings`-tabel? Voer dan eenmalig [`supabase/upgrade_full_cms.sql`](./supabase/upgrade_full_cms.sql) uit in de **Supabase SQL Editor** (veilig, wist geen gegevens) om kolommen zoals `logo_url`, `favicon_url`, aankondigingsbalk, kleuren en menukaart-teksten toe te voegen.
+3. Maak onder **Authentication → Users** een beheerdersaccount aan (e-mail + wachtwoord) voor `/admin`.
+4. Kopieer `.env.example` naar `.env` voor lokaal ontwikkelen.
 
 ## 3. Lokaal starten
 ```bash

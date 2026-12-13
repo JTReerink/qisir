@@ -4,7 +4,9 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  Mail,
   MapPin,
+  MessageCircle,
   Phone,
   Send,
 } from 'lucide-react'
@@ -14,6 +16,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import {
   formatInstagramHandle,
   normalizeExternalUrl,
+  normalizeWhatsAppUrl,
   type ContactField,
 } from '../types/siteSettings'
 
@@ -28,10 +31,11 @@ export function ContactPage() {
 
   const instagramHref = normalizeExternalUrl(settings.instagram_url)
   const instagramHandle = formatInstagramHandle(settings.instagram_url)
+  const whatsappHref = normalizeWhatsAppUrl(settings.whatsapp_url)
 
   useEffect(() => {
-    document.title = 'Contact — QISIR Amsterdam | Catering & Vragen'
-  }, [])
+    document.title = `${settings.contact_title || 'Contact'} — ${settings.site_name}`
+  }, [settings.contact_title, settings.site_name])
 
   const handleChange = (fieldId: string, value: string) => {
     setValues((prev) => ({ ...prev, [fieldId]: value }))
@@ -229,8 +233,8 @@ export function ContactPage() {
             className="bg-qisir-gradient inline-block h-[2px] w-8 rounded-full"
             aria-hidden="true"
           />
-          <span className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
-            QISIR Amsterdam
+          <span className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
+            {settings.site_name}
           </span>
         </div>
         <h1 className="mt-3 font-display text-4xl font-light tracking-tight text-[#1A2622] sm:text-5xl">
@@ -249,7 +253,7 @@ export function ContactPage() {
           {/* Adres */}
           <div className="qisir-card rounded-3xl p-6">
             <div className="flex items-center gap-3">
-              <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
+              <span className="bg-qisir-gradient-soft text-qisir-primary flex h-10 w-10 items-center justify-center rounded-xl">
                 <MapPin className="h-5 w-5" aria-hidden="true" />
               </span>
               <h2 className="font-display text-xl font-medium text-[#1A2622]">
@@ -264,7 +268,7 @@ export function ContactPage() {
           {/* Openingstijden */}
           <div className="qisir-card rounded-3xl p-6">
             <div className="flex items-center gap-3">
-              <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
+              <span className="bg-qisir-gradient-soft text-qisir-primary flex h-10 w-10 items-center justify-center rounded-xl">
                 <Clock className="h-5 w-5" aria-hidden="true" />
               </span>
               <h2 className="font-display text-xl font-medium text-[#1A2622]">
@@ -293,8 +297,11 @@ export function ContactPage() {
             )}
           </div>
 
-          {/* Telefoon & Instagram */}
-          {(settings.phone.trim() || instagramHref) && (
+          {/* Telefoon, E-mail, WhatsApp & Instagram */}
+          {(settings.phone.trim() ||
+            settings.public_email.trim() ||
+            whatsappHref ||
+            instagramHref) && (
             <div className="qisir-card rounded-3xl p-6">
               <h2 className="font-display text-xl font-medium text-[#1A2622]">
                 Direct contact
@@ -304,13 +311,43 @@ export function ContactPage() {
                   <li>
                     <a
                       href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`}
-                      className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                      className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
                     >
                       <Phone
-                        className="h-4 w-4 shrink-0 text-[#259B8A]"
+                        className="text-qisir-primary h-4 w-4 shrink-0"
                         aria-hidden="true"
                       />
                       <span>{settings.phone}</span>
+                    </a>
+                  </li>
+                )}
+                {settings.public_email.trim() && (
+                  <li>
+                    <a
+                      href={`mailto:${settings.public_email.trim()}`}
+                      className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
+                    >
+                      <Mail
+                        className="text-qisir-primary h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>{settings.public_email.trim()}</span>
+                    </a>
+                  </li>
+                )}
+                {whatsappHref && (
+                  <li>
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
+                    >
+                      <MessageCircle
+                        className="text-qisir-primary h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span>WhatsApp-bericht sturen</span>
                     </a>
                   </li>
                 )}
@@ -320,9 +357,9 @@ export function ContactPage() {
                       href={instagramHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                      className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
                     >
-                      <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                      <InstagramIcon className="text-qisir-primary h-4 w-4" />
                       <span>{instagramHandle}</span>
                     </a>
                   </li>

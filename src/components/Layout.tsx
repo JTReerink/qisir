@@ -1,9 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
+  ArrowRight,
   Clock,
+  Mail,
   MapPin,
   Menu,
+  MessageCircle,
   Phone,
   ShieldCheck,
   UtensilsCrossed,
@@ -13,6 +16,7 @@ import { useSiteSettings } from '../context/siteSettingsStore'
 import {
   formatInstagramHandle,
   normalizeExternalUrl,
+  normalizeWhatsAppUrl,
 } from '../types/siteSettings'
 import { InstagramIcon } from './InstagramIcon'
 import { QisirLogo } from './QisirLogo'
@@ -31,6 +35,12 @@ export function Layout({ children }: LayoutProps) {
 
   const instagramHref = normalizeExternalUrl(settings.instagram_url)
   const instagramHandle = formatInstagramHandle(settings.instagram_url)
+  const whatsappHref = normalizeWhatsAppUrl(settings.whatsapp_url)
+
+  const showAnnouncement =
+    settings.announcement_enabled && Boolean(settings.announcement_text.trim())
+  const announcementLink = settings.announcement_link.trim()
+  const announcementIsInternal = announcementLink.startsWith('/')
 
   // Scroll to top on pathname change
   useEffect(() => {
@@ -42,19 +52,56 @@ export function Layout({ children }: LayoutProps) {
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `relative px-3 py-2 text-sm font-medium transition-colors rounded-lg ${
       isActive
-        ? 'text-[#259B8A] bg-[#259B8A]/8'
+        ? 'text-qisir-primary bg-[#259B8A]/8'
         : 'text-[#1A2622]/80 hover:text-[#1A2622] hover:bg-[#1A2622]/4'
     }`
 
   return (
     <div className="bg-qisir-surface flex min-h-screen flex-col text-[#1A2622]">
-      {/* Skip to main content link for keyboard/screen-reader accessibility */}
+      {/* Skip to main content link for accessibility */}
       <a
         href="#hoofdinhoud"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-[#259B8A] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
       >
         Direct naar hoofdinhoud
       </a>
+
+      {/* Optional CMS Top Announcement Banner */}
+      {showAnnouncement && (
+        <div
+          role="region"
+          aria-label="Aankondiging"
+          className="bg-qisir-gradient px-4 py-2.5 text-center text-xs font-medium text-white sm:text-sm"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>{settings.announcement_text}</span>
+            {announcementLink &&
+              (announcementIsInternal ? (
+                <Link
+                  to={announcementLink}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-xs font-semibold text-white underline-offset-2 transition-colors hover:bg-white/30"
+                >
+                  <span>
+                    {settings.announcement_link_label.trim() || 'Meer info'}
+                  </span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              ) : (
+                <a
+                  href={normalizeExternalUrl(announcementLink)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-0.5 text-xs font-semibold text-white underline-offset-2 transition-colors hover:bg-white/30"
+                >
+                  <span>
+                    {settings.announcement_link_label.trim() || 'Meer info'}
+                  </span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </a>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* Sticky Header */}
       <header className="sticky top-0 z-40 border-b border-[#E6E2D6]/85 bg-[#FAF9F5]/92 backdrop-blur-md">
@@ -63,7 +110,7 @@ export function Layout({ children }: LayoutProps) {
             to="/"
             id="nav-logo-link"
             className="rounded-xl py-0.5 focus-visible:outline-offset-4"
-            aria-label="QISIR Amsterdam — naar homepagina"
+            aria-label={`${settings.site_name} — naar homepagina`}
           >
             <QisirLogo variant="header" />
           </Link>
@@ -90,7 +137,7 @@ export function Layout({ children }: LayoutProps) {
                 id="nav-instagram-link"
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[#1A2622]/80 transition-colors hover:bg-[#1A2622]/4 hover:text-[#1A2622]"
               >
-                <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                <InstagramIcon className="text-qisir-primary h-4 w-4" />
                 <span>{instagramHandle}</span>
               </a>
             )}
@@ -143,19 +190,19 @@ export function Layout({ children }: LayoutProps) {
                 className={({ isActive }) =>
                   `flex min-h-[48px] items-center rounded-xl px-4 text-base font-medium transition-colors ${
                     isActive
-                      ? 'bg-[#259B8A]/10 text-[#259B8A]'
+                      ? 'text-qisir-primary bg-[#259B8A]/10'
                       : 'text-[#1A2622] hover:bg-white'
                   }`
                 }
               >
-                Home &amp; Over QISIR
+                Home &amp; Over ons
               </NavLink>
               <NavLink
                 to="/menu"
                 className={({ isActive }) =>
                   `flex min-h-[48px] items-center rounded-xl px-4 text-base font-medium transition-colors ${
                     isActive
-                      ? 'bg-[#259B8A]/10 text-[#259B8A]'
+                      ? 'text-qisir-primary bg-[#259B8A]/10'
                       : 'text-[#1A2622] hover:bg-white'
                   }`
                 }
@@ -167,7 +214,7 @@ export function Layout({ children }: LayoutProps) {
                 className={({ isActive }) =>
                   `flex min-h-[48px] items-center rounded-xl px-4 text-base font-medium transition-colors ${
                     isActive
-                      ? 'bg-[#259B8A]/10 text-[#259B8A]'
+                      ? 'text-qisir-primary bg-[#259B8A]/10'
                       : 'text-[#1A2622] hover:bg-white'
                   }`
                 }
@@ -181,7 +228,7 @@ export function Layout({ children }: LayoutProps) {
                   rel="noopener noreferrer"
                   className="flex min-h-[48px] items-center gap-2.5 rounded-xl px-4 text-base font-medium text-[#1A2622] hover:bg-white"
                 >
-                  <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                  <InstagramIcon className="text-qisir-primary h-4 w-4" />
                   <span>Instagram {instagramHandle}</span>
                 </a>
               )}
@@ -190,7 +237,7 @@ export function Layout({ children }: LayoutProps) {
                 className={({ isActive }) =>
                   `flex min-h-[48px] items-center gap-2.5 rounded-xl px-4 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-[#259B8A]/10 text-[#259B8A]'
+                      ? 'text-qisir-primary bg-[#259B8A]/10'
                       : 'text-[#51635C] hover:bg-white'
                   }`
                 }
@@ -214,18 +261,25 @@ export function Layout({ children }: LayoutProps) {
           <div className="grid gap-10 md:grid-cols-12">
             {/* Brand & Contact Details */}
             <div className="md:col-span-4">
-              <Link to="/" className="inline-block" aria-label="QISIR Amsterdam">
+              <Link
+                to="/"
+                className="inline-block"
+                aria-label={settings.site_name}
+              >
                 <QisirLogo variant="footer" />
               </Link>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#51635C]">
-                Delicious fresh salads · {settings.hero_badge || '100% Halal & Dagvers'}.
-              </p>
+              {(settings.footer_text.trim() || settings.tagline.trim()) && (
+                <p className="mt-4 max-w-sm whitespace-pre-line text-sm leading-relaxed text-[#51635C]">
+                  {settings.footer_text.trim() ||
+                    `${settings.tagline} · ${settings.hero_badge}`}
+                </p>
+              )}
 
               <div className="mt-5 space-y-2.5 text-sm text-[#51635C]">
                 {settings.address.trim() && (
                   <div className="flex items-start gap-2.5">
                     <MapPin
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#259B8A]"
+                      className="text-qisir-primary mt-0.5 h-4 w-4 shrink-0"
                       aria-hidden="true"
                     />
                     <span className="whitespace-pre-line">{settings.address}</span>
@@ -235,34 +289,67 @@ export function Layout({ children }: LayoutProps) {
                 {settings.phone.trim() && (
                   <a
                     href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`}
-                    className="flex items-center gap-2.5 text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                    className="flex items-center gap-2.5 text-[#1A2622] transition-colors hover:opacity-80"
                   >
                     <Phone
-                      className="h-4 w-4 shrink-0 text-[#259B8A]"
+                      className="text-qisir-primary h-4 w-4 shrink-0"
                       aria-hidden="true"
                     />
                     <span>{settings.phone}</span>
                   </a>
                 )}
 
-                {instagramHref && (
+                {settings.public_email.trim() && (
                   <a
-                    href={instagramHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-2 rounded-full border border-[#259B8A]/25 bg-[#FAF9F5] px-4 py-2 text-sm font-semibold text-[#1A2622] transition-colors hover:border-[#259B8A] hover:text-[#259B8A]"
+                    href={`mailto:${settings.public_email.trim()}`}
+                    className="flex items-center gap-2.5 text-[#1A2622] transition-colors hover:opacity-80"
                   >
-                    <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
-                    <span>{instagramHandle}</span>
+                    <Mail
+                      className="text-qisir-primary h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{settings.public_email.trim()}</span>
                   </a>
                 )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {instagramHref && (
+                    <a
+                      href={instagramHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#E6E2D6] bg-[#FAF9F5] px-4 py-2 text-sm font-semibold text-[#1A2622] transition-colors hover:border-[#259B8A]"
+                    >
+                      <InstagramIcon className="text-qisir-primary h-4 w-4" />
+                      <span>{instagramHandle}</span>
+                    </a>
+                  )}
+
+                  {whatsappHref && (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#E6E2D6] bg-[#FAF9F5] px-4 py-2 text-sm font-semibold text-[#1A2622] transition-colors hover:border-[#259B8A]"
+                    >
+                      <MessageCircle
+                        className="text-qisir-primary h-4 w-4"
+                        aria-hidden="true"
+                      />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Opening Hours from site_settings */}
+            {/* Opening Hours */}
             <div className="md:col-span-5">
               <h2 className="flex items-center gap-2 font-display text-sm font-semibold tracking-wider text-[#1A2622] uppercase">
-                <Clock className="h-4 w-4 text-[#259B8A]" aria-hidden="true" />
+                <Clock
+                  className="text-qisir-primary h-4 w-4"
+                  aria-hidden="true"
+                />
                 <span>Openingstijden</span>
               </h2>
               {settings.opening_hours.length > 0 ? (
@@ -295,15 +382,15 @@ export function Layout({ children }: LayoutProps) {
                 <li>
                   <Link
                     to="/"
-                    className="transition-colors hover:text-[#259B8A]"
+                    className="transition-colors hover:text-[#1A2622]"
                   >
-                    Home &amp; Over QISIR
+                    Home &amp; Over ons
                   </Link>
                 </li>
                 <li>
                   <Link
                     to="/menu"
-                    className="transition-colors hover:text-[#259B8A]"
+                    className="transition-colors hover:text-[#1A2622]"
                   >
                     Menukaart
                   </Link>
@@ -312,7 +399,7 @@ export function Layout({ children }: LayoutProps) {
                   <Link
                     to="/contact"
                     id="footer-contact-link"
-                    className="transition-colors hover:text-[#259B8A]"
+                    className="transition-colors hover:text-[#1A2622]"
                   >
                     Contact &amp; Catering
                   </Link>
@@ -321,7 +408,7 @@ export function Layout({ children }: LayoutProps) {
                   <Link
                     to="/admin"
                     id="footer-admin-link"
-                    className="inline-flex items-center gap-1.5 transition-colors hover:text-[#259B8A]"
+                    className="inline-flex items-center gap-1.5 transition-colors hover:text-[#1A2622]"
                   >
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Beheer (Admin)</span>
@@ -332,10 +419,17 @@ export function Layout({ children }: LayoutProps) {
           </div>
 
           <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#EFECE2] pt-6 text-xs text-[#51635C] sm:flex-row sm:items-center">
-            <p>© {CURRENT_YEAR} QISIR Amsterdam. Alle rechten voorbehouden.</p>
+            <p>
+              © {CURRENT_YEAR} {settings.site_name}. Alle rechten voorbehouden.
+            </p>
             <p className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-qisir-gradient" aria-hidden="true" />
-              <span>{settings.hero_badge || '100% Halal & Dagvers'} · Amsterdam</span>
+              <span
+                className="bg-qisir-gradient h-2 w-2 rounded-full"
+                aria-hidden="true"
+              />
+              <span>
+                {settings.hero_badge || '100% Halal & Dagvers'}
+              </span>
             </p>
           </div>
         </div>

@@ -46,8 +46,8 @@ export function MenuPage() {
   const selectedCategory = searchParams.get('categorie') || 'Alle'
 
   useEffect(() => {
-    document.title = 'Menukaart — QISIR Amsterdam | 100% Halal & Dagvers'
-  }, [])
+    document.title = `${settings.menu_title || 'Menukaart'} — ${settings.site_name}`
+  }, [settings.menu_title, settings.site_name])
 
   const loadDishesFromSupabase = useCallback(async (): Promise<Dish[]> => {
     if (!supabase) return DEMO_DISHES
@@ -205,28 +205,31 @@ export function MenuPage() {
       {/* Page Header */}
       <header className="flex flex-col justify-between gap-6 border-b border-[#E6E2D6] pb-8 md:flex-row md:items-end">
         <div>
-          <div className="flex items-center gap-3">
-            <span
-              className="bg-qisir-gradient inline-block h-[2px] w-8 rounded-full"
-              aria-hidden="true"
-            />
-            <span className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
-              Dagvers bereid in Amsterdam
-            </span>
-          </div>
+          {settings.menu_eyebrow.trim() && (
+            <div className="flex items-center gap-3">
+              <span
+                className="bg-qisir-gradient inline-block h-[2px] w-8 rounded-full"
+                aria-hidden="true"
+              />
+              <span className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
+                {settings.menu_eyebrow}
+              </span>
+            </div>
+          )}
           <h1 className="mt-3 font-display text-4xl font-light tracking-tight text-[#1A2622] sm:text-5xl">
-            Onze Menukaart
+            {settings.menu_title || 'Onze Menukaart'}
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#51635C]">
-            Ontdek onze verse salades &amp; dips, hartige hapjes, broodjes, huisgemaakt
-            gebak en cateringboxen. Gebruik de filters om eenvoudig rekening te houden
-            met allergenen.
-          </p>
+          {settings.menu_subtitle.trim() && (
+            <p className="mt-3 max-w-2xl whitespace-pre-line text-base leading-relaxed text-[#51635C]">
+              {settings.menu_subtitle}
+            </p>
+          )}
         </div>
 
         <HalalBadge
           variant="default"
           label={settings.hero_badge}
+          subtitle={settings.hero_badge_subtitle}
           className="self-start md:self-auto"
         />
       </header>
@@ -533,36 +536,30 @@ export function MenuPage() {
               id="allergenen-disclaimer-titel"
               className="font-display text-xl font-medium text-[#1A2622]"
             >
-              Allergenen &amp; bereiding in onze keuken
+              {settings.menu_disclaimer_title ||
+                'Allergenen & bereiding in onze keuken'}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#51635C]">
-              Bij QISIR Amsterdam werken we met veel zorg en aandacht aan al onze verse
-              gerechten. Omdat alle salades, dips, broodjes en gebak in dezelfde
-              kleinschalige keuken worden bereid, kunnen sporen van allergenen en
-              kruisbesmetting helaas nooit 100% worden uitgesloten. Heb je een ernstige
-              voedselallergie of dieetwens? Laat het ons altijd even weten via onze{' '}
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#51635C]">
+              {settings.menu_disclaimer_text}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
               <Link
                 to="/contact"
-                className="font-semibold text-[#259B8A] underline underline-offset-2"
+                className="text-qisir-primary font-semibold underline underline-offset-2"
               >
-                contactpagina
+                Vraag stellen via de contactpagina
               </Link>
               {normalizeExternalUrl(settings.instagram_url) && (
-                <>
-                  {' '}
-                  of stuur een berichtje op Instagram{' '}
-                  <a
-                    href={normalizeExternalUrl(settings.instagram_url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-[#259B8A] underline underline-offset-2"
-                  >
-                    {formatInstagramHandle(settings.instagram_url)}
-                  </a>
-                </>
+                <a
+                  href={normalizeExternalUrl(settings.instagram_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-qisir-primary font-semibold underline underline-offset-2"
+                >
+                  Instagram {formatInstagramHandle(settings.instagram_url)}
+                </a>
               )}
-              , dan denken we graag met je mee.
-            </p>
+            </div>
           </div>
         </div>
       </aside>

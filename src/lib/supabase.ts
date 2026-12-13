@@ -71,7 +71,14 @@ export async function uploadImageToBucket(
     throw new Error('Supabase is nog niet geconfigureerd.')
   }
 
-  const ext = file.type === 'image/webp' ? 'webp' : 'jpg'
+  const ext =
+    file.type === 'image/svg+xml'
+      ? 'svg'
+      : file.type === 'image/png'
+        ? 'png'
+        : file.type === 'image/webp'
+          ? 'webp'
+          : 'jpg'
   const uniqueId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
@@ -131,7 +138,10 @@ export function deleteDishImageFromStorage(
   return deleteImageFromBucket(DISH_IMAGES_BUCKET, imageUrl)
 }
 
-export function uploadSiteImage(file: File, prefix: 'hero' | 'about') {
+export function uploadSiteImage(
+  file: File,
+  prefix: 'hero' | 'about' | 'logo' | 'favicon'
+) {
   return uploadImageToBucket(SITE_IMAGES_BUCKET, file, prefix)
 }
 

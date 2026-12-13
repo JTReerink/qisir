@@ -9,10 +9,12 @@ import {
   Info,
   Loader2,
   LogOut,
+  Palette,
   SlidersHorizontal,
   UtensilsCrossed,
 } from 'lucide-react'
 import { AdminLogin } from '../components/admin/AdminLogin'
+import { BrandSettingsTab } from '../components/admin/BrandSettingsTab'
 import { ContactSettingsTab } from '../components/admin/ContactSettingsTab'
 import { DishesTab } from '../components/admin/DishesTab'
 import { MessagesTab } from '../components/admin/MessagesTab'
@@ -20,7 +22,7 @@ import { SiteContentTab } from '../components/admin/SiteContentTab'
 import { useSiteSettings } from '../context/siteSettingsStore'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
-type AdminTab = 'dishes' | 'site' | 'contact' | 'messages'
+type AdminTab = 'dishes' | 'brand' | 'site' | 'contact' | 'messages'
 
 export function AdminPage() {
   const { settings, loading: settingsLoading } = useSiteSettings()
@@ -35,8 +37,8 @@ export function AdminPage() {
   )
 
   useEffect(() => {
-    document.title = 'Beheer — QISIR Amsterdam'
-  }, [])
+    document.title = `Beheer — ${settings.site_name}`
+  }, [settings.site_name])
 
   // Auto-hide toast notifications
   useEffect(() => {
@@ -145,10 +147,22 @@ export function AdminPage() {
     )
   }
 
-  // Stable key so SiteContentTab / ContactSettingsTab initialize cleanly once live site_settings load
   const settingsKey = settingsLoading
     ? 'loading'
-    : `loaded-${settings.hero_title.length}-${settings.contact_fields.length}-${settings.opening_hours.length}`
+    : JSON.stringify([
+        settings.site_name,
+        settings.logo_url,
+        settings.favicon_url,
+        settings.primary_color,
+        settings.secondary_color,
+        settings.announcement_enabled,
+        settings.hero_title,
+        settings.hero_image_url,
+        settings.about_image_url,
+        settings.menu_title,
+        settings.contact_fields.length,
+        settings.opening_hours.length,
+      ])
 
   const tabs: Array<{
     id: AdminTab
@@ -157,21 +171,29 @@ export function AdminPage() {
     badge?: number
   }> = [
     { id: 'dishes', label: 'Gerechten', icon: UtensilsCrossed },
-    { id: 'site', label: 'Teksten & Foto’s', icon: FileText },
+    { id: 'brand', label: 'Huisstijl & Logo', icon: Palette },
+    { id: 'site', label: 'Pagina’s & Teksten', icon: FileText },
     { id: 'contact', label: 'Contact & Formulier', icon: SlidersHorizontal },
     { id: 'messages', label: 'Berichten', icon: Inbox, badge: unreadCount },
   ]
+
+  const previewTarget =
+    activeTab === 'dishes'
+      ? { to: '/menu', label: 'Bekijk menukaart' }
+      : activeTab === 'contact'
+        ? { to: '/contact', label: 'Bekijk contactpagina' }
+        : { to: '/', label: 'Bekijk website' }
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6 sm:pt-10 lg:px-8">
       {/* Admin Header */}
       <header className="flex flex-col gap-4 border-b border-[#E6E2D6] pb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
-            QISIR Beheerdersomgeving
+          <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
+            {settings.site_name} · Beheer
           </p>
           <h1 className="mt-1 font-display text-3xl font-normal text-[#1A2622] sm:text-4xl">
-            Website &amp; Menukaart beheren
+            Website beheren
           </h1>
           <p className="mt-1 text-sm text-[#51635C]">
             {session?.user?.email
@@ -182,11 +204,11 @@ export function AdminPage() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            to="/"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#D8D3C5] bg-white px-4 py-2 text-sm font-semibold text-[#1A2622] transition-colors hover:border-[#259B8A] hover:text-[#259B8A]"
+            to={previewTarget.to}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-[#D8D3C5] bg-white px-4 py-2 text-sm font-semibold text-[#1A2622] transition-colors hover:border-[#259B8A]"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            <span>Bekijk website</span>
+            <span>{previewTarget.label}</span>
           </Link>
 
           <button
@@ -213,7 +235,7 @@ export function AdminPage() {
           />
           <p>
             Je gebruikt de <strong className="font-semibold">demo-modus</strong>.
-            Alle 4 tabbladen werken lokaal; koppel Supabase via{' '}
+            Alle 5 tabbladen werken lokaal; koppel Supabase via{' '}
             <code className="rounded bg-white px-1 text-xs">.env</code> voor
             permanente opslag.
           </p>
@@ -234,10 +256,10 @@ export function AdminPage() {
         </div>
       )}
 
-      {/* 4 Mobile-Friendly Navigation Tabs */}
+      {/* 5 Clean Mobile-Friendly CMS Tabs */}
       <nav
         aria-label="Beheeronderdelen"
-        className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+        className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5"
         role="tablist"
       >
         {tabs.map((tab) => {
@@ -251,13 +273,13 @@ export function AdminPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex min-h-[54px] items-center justify-center gap-2 rounded-2xl px-3.5 py-3 text-sm font-semibold transition-all ${
+              className={`flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold transition-all ${
                 active
                   ? 'btn-qisir-primary'
                   : 'border border-[#E6E2D6] bg-white text-[#1A2622] hover:border-[#259B8A]/45 hover:bg-[#FAF9F5]'
               }`}
             >
-              <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{tab.label}</span>
               {typeof tab.badge === 'number' && tab.badge > 0 && (
                 <span
@@ -278,6 +300,19 @@ export function AdminPage() {
       {/* Active Tab Content */}
       <div className="mt-6">
         {activeTab === 'dishes' && <DishesTab onToast={handleToast} />}
+
+        {activeTab === 'brand' &&
+          (settingsLoading ? (
+            <div className="qisir-card flex items-center justify-center gap-3 rounded-3xl p-12 text-sm text-[#51635C]">
+              <Loader2 className="h-5 w-5 animate-spin text-[#259B8A]" />
+              <span>Huisstijl laden...</span>
+            </div>
+          ) : (
+            <BrandSettingsTab
+              key={`brand-${settingsKey}`}
+              onToast={handleToast}
+            />
+          ))}
 
         {activeTab === 'site' &&
           (settingsLoading ? (

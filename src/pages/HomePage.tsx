@@ -5,6 +5,7 @@ import {
   Clock,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   UtensilsCrossed,
 } from 'lucide-react'
@@ -13,27 +14,28 @@ import { InstagramIcon } from '../components/InstagramIcon'
 import { useSiteSettings } from '../context/siteSettingsStore'
 import { DEFAULT_CATEGORIES } from '../types/dish'
 import {
+  DEFAULT_CATEGORY_DESCRIPTIONS,
   formatInstagramHandle,
   normalizeExternalUrl,
+  normalizeWhatsAppUrl,
 } from '../types/siteSettings'
-
-const CATEGORY_DESCRIPTIONS: Record<string, string> = {
-  'Salades & Dips':
-    'Dagverse bulgursalades, kruidensalades en huisgemaakte mezze-dips.',
-  'Hartig & Broodjes':
-    'Knapperige börek, hartige hapjes en vers belegde broodjes.',
-  'Zoet & Gebak':
-    'Huisgemaakt gebak, pistache-lekkernijen en taartjes voor bij koffie of thee.',
-  'Boxen & Catering':
-    'Onze bekende Verwenbox en verzorgde 100% halal lunches om te delen.',
-}
 
 function HeroVisualCard({
   imageUrl,
   badgeText,
+  badgeSubtitle,
+  siteName,
+  tagline,
+  primaryColor,
+  secondaryColor,
 }: {
   imageUrl: string | null
   badgeText: string
+  badgeSubtitle: string
+  siteName: string
+  tagline: string
+  primaryColor: string
+  secondaryColor: string
 }) {
   const [imgError, setImgError] = useState(false)
   const showImage = Boolean(imageUrl && !imgError)
@@ -49,7 +51,7 @@ function HeroVisualCard({
           <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#FAF9F5]">
             <img
               src={imageUrl!}
-              alt="QISIR Amsterdam — dagverse salades, hapjes en gebak"
+              alt={siteName}
               className="h-full w-full object-cover"
               fetchPriority="high"
               onError={() => setImgError(true)}
@@ -57,7 +59,11 @@ function HeroVisualCard({
           </div>
           {badgeText.trim() && (
             <div className="mt-3 sm:absolute sm:bottom-6 sm:left-6 sm:mt-0">
-              <HalalBadge variant="overlay" label={badgeText} />
+              <HalalBadge
+                variant="overlay"
+                label={badgeText}
+                subtitle={badgeSubtitle}
+              />
             </div>
           )}
         </div>
@@ -65,7 +71,6 @@ function HeroVisualCard({
     )
   }
 
-  // Serene typographic QISIR gradient card when no hero_image_url is uploaded yet
   return (
     <div className="relative">
       <div
@@ -76,16 +81,15 @@ function HeroVisualCard({
         <div
           className="pointer-events-none absolute inset-0 opacity-95"
           style={{
-            background:
-              'radial-gradient(circle at 92% 12%, rgba(191, 200, 73, 0.22), transparent 48%), radial-gradient(circle at 8% 92%, rgba(37, 155, 138, 0.16), transparent 52%)',
+            background: `radial-gradient(circle at 92% 12%, color-mix(in srgb, ${secondaryColor} 22%, transparent), transparent 48%), radial-gradient(circle at 8% 92%, color-mix(in srgb, ${primaryColor} 16%, transparent), transparent 52%)`,
           }}
           aria-hidden="true"
         />
 
         <div className="relative flex min-h-[300px] flex-col justify-between gap-8 sm:min-h-[360px]">
           <div className="flex items-center justify-between gap-4">
-            <span className="font-display text-xs font-semibold tracking-[0.26em] text-[#259B8A] uppercase">
-              QISIR · Amsterdam
+            <span className="text-qisir-primary font-display text-xs font-semibold tracking-[0.26em] uppercase">
+              {siteName}
             </span>
             <svg
               viewBox="0 0 64 64"
@@ -102,8 +106,8 @@ function HeroVisualCard({
                   y2="10"
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0%" stopColor="#259B8A" />
-                  <stop offset="100%" stopColor="#BFC849" />
+                  <stop offset="0%" stopColor={primaryColor} />
+                  <stop offset="100%" stopColor={secondaryColor} />
                 </linearGradient>
               </defs>
               <path
@@ -123,18 +127,23 @@ function HeroVisualCard({
 
           <div>
             <p className="font-display text-3xl leading-tight font-light tracking-tight text-[#1A2622] sm:text-4xl">
-              Delicious fresh salads
+              {tagline || 'Delicious fresh salads'}
             </p>
             <div className="bg-qisir-gradient mt-4 h-1 w-20 rounded-full" />
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#51635C]">
-              Salades &amp; dips, hartige broodjes, huisgemaakt gebak en rijkgevulde
-              Verwenboxen — elke dag vers bereid in onze Amsterdamse keuken.
-            </p>
+            {badgeSubtitle.trim() && (
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#51635C]">
+                {badgeSubtitle}
+              </p>
+            )}
           </div>
 
           {badgeText.trim() && (
             <div>
-              <HalalBadge variant="default" label={badgeText} />
+              <HalalBadge
+                variant="default"
+                label={badgeText}
+                subtitle={badgeSubtitle}
+              />
             </div>
           )}
         </div>
@@ -143,7 +152,15 @@ function HeroVisualCard({
   )
 }
 
-function AboutVisualCard({ imageUrl }: { imageUrl: string | null }) {
+function AboutVisualCard({
+  imageUrl,
+  categoryDescriptions,
+  siteName,
+}: {
+  imageUrl: string | null
+  categoryDescriptions: Record<string, string>
+  siteName: string
+}) {
   const [imgError, setImgError] = useState(false)
   const showImage = Boolean(imageUrl && !imgError)
 
@@ -153,7 +170,7 @@ function AboutVisualCard({ imageUrl }: { imageUrl: string | null }) {
         <div className="aspect-[4/3] overflow-hidden rounded-[20px] bg-[#FAF9F5]">
           <img
             src={imageUrl!}
-            alt="Uit de keuken van QISIR Amsterdam"
+            alt={`Uit de keuken van ${siteName}`}
             loading="lazy"
             className="h-full w-full object-cover"
             onError={() => setImgError(true)}
@@ -163,7 +180,6 @@ function AboutVisualCard({ imageUrl }: { imageUrl: string | null }) {
     )
   }
 
-  // Clean typographic menu pillars card when no about_image_url is uploaded yet
   return (
     <div className="relative overflow-hidden rounded-[28px] border border-[#E6E2D6] bg-[#FAF9F5] p-6 sm:p-8">
       <div
@@ -176,7 +192,7 @@ function AboutVisualCard({ imageUrl }: { imageUrl: string | null }) {
       />
 
       <div className="relative">
-        <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
+        <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
           Ons assortiment
         </p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -186,14 +202,15 @@ function AboutVisualCard({ imageUrl }: { imageUrl: string | null }) {
               to={`/menu?categorie=${encodeURIComponent(category)}`}
               className="group rounded-2xl border border-[#E6E2D6] bg-white p-4 transition-all hover:border-[#259B8A]/45 hover:shadow-sm"
             >
-              <span className="font-display text-xs font-semibold text-[#259B8A]">
+              <span className="text-qisir-primary font-display text-xs font-semibold">
                 0{idx + 1}
               </span>
-              <h3 className="mt-1 font-display text-lg font-medium text-[#1A2622] group-hover:text-[#259B8A]">
+              <h3 className="mt-1 font-display text-lg font-medium text-[#1A2622] group-hover:opacity-80">
                 {category}
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-[#51635C]">
-                {CATEGORY_DESCRIPTIONS[category]}
+                {categoryDescriptions[category] ??
+                  DEFAULT_CATEGORY_DESCRIPTIONS[category]}
               </p>
             </Link>
           ))}
@@ -208,11 +225,11 @@ export function HomePage() {
 
   const instagramHref = normalizeExternalUrl(settings.instagram_url)
   const instagramHandle = formatInstagramHandle(settings.instagram_url)
+  const whatsappHref = normalizeWhatsAppUrl(settings.whatsapp_url)
 
   useEffect(() => {
-    document.title =
-      'QISIR Amsterdam — Verse Salades, Broodjes & Catering | 100% Halal'
-  }, [])
+    document.title = `${settings.site_name} — ${settings.tagline || 'Verse Salades & Catering'}`
+  }, [settings.site_name, settings.tagline])
 
   return (
     <div>
@@ -222,15 +239,17 @@ export function HomePage() {
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Editorial Copy Column */}
             <div className="lg:col-span-6">
-              <div className="flex items-center gap-3">
-                <span
-                  className="bg-qisir-gradient inline-block h-[2px] w-9 rounded-full"
-                  aria-hidden="true"
-                />
-                <span className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
-                  Amsterdam · Café &amp; Cateringkeuken
-                </span>
-              </div>
+              {settings.hero_eyebrow.trim() && (
+                <div className="flex items-center gap-3">
+                  <span
+                    className="bg-qisir-gradient inline-block h-[2px] w-9 rounded-full"
+                    aria-hidden="true"
+                  />
+                  <span className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
+                    {settings.hero_eyebrow}
+                  </span>
+                </div>
+              )}
 
               {loading ? (
                 <div className="mt-5 space-y-4" aria-busy="true">
@@ -270,28 +289,33 @@ export function HomePage() {
                     target="_blank"
                     rel="noopener noreferrer"
                     id="hero-cta-instagram"
-                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[#D8D3C5] bg-white px-6 py-3 text-base font-semibold text-[#1A2622] transition-all hover:border-[#259B8A] hover:text-[#259B8A]"
+                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[#D8D3C5] bg-white px-6 py-3 text-base font-semibold text-[#1A2622] transition-all hover:border-[#259B8A]"
                   >
-                    <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                    <InstagramIcon className="text-qisir-primary h-4 w-4" />
                     <span>Volg {instagramHandle}</span>
                   </a>
                 )}
               </div>
             </div>
 
-            {/* Dynamic Hero Image OR Clean Typographic QISIR Card */}
+            {/* Dynamic Hero Image OR Clean Typographic Card */}
             <div className="lg:col-span-6">
               <HeroVisualCard
                 key={settings.hero_image_url ?? 'no-hero-img'}
                 imageUrl={settings.hero_image_url}
                 badgeText={settings.hero_badge}
+                badgeSubtitle={settings.hero_badge_subtitle}
+                siteName={settings.site_name}
+                tagline={settings.tagline}
+                primaryColor={settings.primary_color}
+                secondaryColor={settings.secondary_color}
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Over QISIR Section (dynamic from site_settings) */}
+      {/* Over Ons Section (dynamic from site_settings) */}
       <section
         id="over-qisir"
         aria-labelledby="over-qisir-titel"
@@ -300,9 +324,11 @@ export function HomePage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-6">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
-                Onze keuken
-              </p>
+              {settings.about_eyebrow.trim() && (
+                <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
+                  {settings.about_eyebrow}
+                </p>
+              )}
               <h2
                 id="over-qisir-titel"
                 className="mt-2 font-display text-3xl font-normal tracking-tight text-[#1A2622] sm:text-4xl"
@@ -319,7 +345,7 @@ export function HomePage() {
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link
                   to="/menu"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#259B8A] transition-colors hover:text-[#1C7C6E]"
+                  className="text-qisir-primary inline-flex items-center gap-2 text-sm font-semibold transition-opacity hover:opacity-80"
                 >
                   <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
                   <span>Ontdek de menukaart</span>
@@ -330,9 +356,12 @@ export function HomePage() {
 
                 <Link
                   to="/contact"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#1A2622] transition-opacity hover:opacity-75"
                 >
-                  <Mail className="h-4 w-4 text-[#259B8A]" aria-hidden="true" />
+                  <Mail
+                    className="text-qisir-primary h-4 w-4"
+                    aria-hidden="true"
+                  />
                   <span>Catering of vraag? Neem contact op</span>
                 </Link>
               </div>
@@ -342,19 +371,21 @@ export function HomePage() {
               <AboutVisualCard
                 key={settings.about_image_url ?? 'no-about-img'}
                 imageUrl={settings.about_image_url}
+                categoryDescriptions={settings.category_descriptions}
+                siteName={settings.site_name}
               />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Clean Typographic Category Bar (visible when an about photo is uploaded so categories remain prominent) */}
+      {/* Clean Typographic Category Bar (visible when an about photo is uploaded) */}
       {settings.about_image_url && (
         <section aria-labelledby="assortiment-titel" className="pt-16 pb-2">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
-                <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
+                <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
                   Op de menukaart
                 </p>
                 <h2
@@ -366,7 +397,7 @@ export function HomePage() {
               </div>
               <Link
                 to="/menu"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#259B8A] hover:text-[#1C7C6E]"
+                className="text-qisir-primary inline-flex items-center gap-1.5 text-sm font-semibold hover:opacity-80"
               >
                 <span>Volledige menukaart</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -380,16 +411,17 @@ export function HomePage() {
                   to={`/menu?categorie=${encodeURIComponent(category)}`}
                   className="qisir-card qisir-card-hover group rounded-3xl p-5"
                 >
-                  <span className="font-display text-xs font-semibold text-[#259B8A]">
+                  <span className="text-qisir-primary font-display text-xs font-semibold">
                     0{idx + 1}
                   </span>
-                  <h3 className="mt-2 font-display text-xl font-normal text-[#1A2622] group-hover:text-[#259B8A]">
+                  <h3 className="mt-2 font-display text-xl font-normal text-[#1A2622]">
                     {category}
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-[#51635C]">
-                    {CATEGORY_DESCRIPTIONS[category]}
+                    {settings.category_descriptions[category] ??
+                      DEFAULT_CATEGORY_DESCRIPTIONS[category]}
                   </p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#259B8A]">
+                  <span className="text-qisir-primary mt-4 inline-flex items-center gap-1 text-xs font-semibold">
                     <span>Bekijken</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
@@ -400,7 +432,7 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Praktische Informatie (dynamisch uit site_settings) */}
+      {/* Praktische Informatie */}
       <section
         id="praktische-info"
         aria-labelledby="info-titel"
@@ -408,7 +440,7 @@ export function HomePage() {
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
+            <p className="text-qisir-primary text-xs font-semibold tracking-[0.2em] uppercase">
               Praktische info
             </p>
             <h2
@@ -423,7 +455,7 @@ export function HomePage() {
             {/* Openingstijden */}
             <div className="qisir-card rounded-3xl p-6 sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
+                <span className="bg-qisir-gradient-soft text-qisir-primary flex h-10 w-10 items-center justify-center rounded-xl">
                   <Clock className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="font-display text-xl font-medium text-[#1A2622]">
@@ -455,7 +487,7 @@ export function HomePage() {
             {/* Locatie */}
             <div className="qisir-card rounded-3xl p-6 sm:p-7">
               <div className="flex items-center gap-3">
-                <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
+                <span className="bg-qisir-gradient-soft text-qisir-primary flex h-10 w-10 items-center justify-center rounded-xl">
                   <MapPin className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="font-display text-xl font-medium text-[#1A2622]">
@@ -468,11 +500,11 @@ export function HomePage() {
               </address>
             </div>
 
-            {/* Contact & Instagram */}
+            {/* Contact, WhatsApp & Instagram */}
             <div className="qisir-card flex flex-col justify-between rounded-3xl p-6 sm:p-7">
               <div>
                 <div className="flex items-center gap-3">
-                  <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
+                  <span className="bg-qisir-gradient-soft text-qisir-primary flex h-10 w-10 items-center justify-center rounded-xl">
                     <Mail className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <h3 className="font-display text-xl font-medium text-[#1A2622]">
@@ -485,13 +517,45 @@ export function HomePage() {
                     <li>
                       <a
                         href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`}
-                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
                       >
                         <Phone
-                          className="h-4 w-4 shrink-0 text-[#259B8A]"
+                          className="text-qisir-primary h-4 w-4 shrink-0"
                           aria-hidden="true"
                         />
                         <span>{settings.phone}</span>
+                      </a>
+                    </li>
+                  )}
+
+                  {settings.public_email.trim() && (
+                    <li>
+                      <a
+                        href={`mailto:${settings.public_email.trim()}`}
+                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
+                      >
+                        <Mail
+                          className="text-qisir-primary h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{settings.public_email.trim()}</span>
+                      </a>
+                    </li>
+                  )}
+
+                  {whatsappHref && (
+                    <li>
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
+                      >
+                        <MessageCircle
+                          className="text-qisir-primary h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>Stuur een WhatsApp-bericht</span>
                       </a>
                     </li>
                   )}
@@ -502,9 +566,9 @@ export function HomePage() {
                         href={instagramHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-opacity hover:opacity-75"
                       >
-                        <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                        <InstagramIcon className="text-qisir-primary h-4 w-4" />
                         <span>{instagramHandle}</span>
                       </a>
                     </li>
@@ -516,7 +580,7 @@ export function HomePage() {
                 <Link
                   to="/contact"
                   id="home-contact-cta"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#259B8A] hover:text-[#1C7C6E]"
+                  className="text-qisir-primary inline-flex items-center gap-1.5 text-sm font-semibold hover:opacity-80"
                 >
                   <span>Stuur ons een bericht</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />

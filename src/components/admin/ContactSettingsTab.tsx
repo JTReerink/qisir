@@ -330,7 +330,7 @@ export function ContactSettingsTab({ onToast }: ContactSettingsTabProps) {
             Teksten op de contactpagina
           </h2>
           <p className="mt-1 text-sm text-[#51635C]">
-            Pas de koptekst, introductie en het bevestigingsbericht na verzending aan.
+            Pas de koptekst, introductie en het bedankbericht na verzending aan.
           </p>
         </div>
 
@@ -339,7 +339,7 @@ export function ContactSettingsTab({ onToast }: ContactSettingsTabProps) {
             htmlFor="contact-page-title"
             className="block text-sm font-semibold text-[#1A2622]"
           >
-            Paginatitel (contact_title)
+            Paginatitel
           </label>
           <input
             id="contact-page-title"
@@ -355,7 +355,7 @@ export function ContactSettingsTab({ onToast }: ContactSettingsTabProps) {
             htmlFor="contact-page-subtitle"
             className="block text-sm font-semibold text-[#1A2622]"
           >
-            Introductietekst (contact_subtitle)
+            Introductietekst
           </label>
           <textarea
             id="contact-page-subtitle"
@@ -371,7 +371,7 @@ export function ContactSettingsTab({ onToast }: ContactSettingsTabProps) {
             htmlFor="contact-success-msg"
             className="block text-sm font-semibold text-[#1A2622]"
           >
-            Bevestigingsbericht na verzenden (contact_success_message)
+            Bedankbericht na verzenden
           </label>
           <textarea
             id="contact-success-msg"

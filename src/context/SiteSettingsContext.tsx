@@ -81,6 +81,30 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // Sync live brand colors & custom favicon with the document
+  useEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty('--qisir-primary', settings.primary_color)
+    root.style.setProperty('--qisir-secondary', settings.secondary_color)
+
+    const themeMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    )
+    if (themeMeta) {
+      themeMeta.content = settings.primary_color
+    }
+
+    const iconLink =
+      document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (iconLink) {
+      const targetHref = settings.favicon_url || '/favicon.svg'
+      if (iconLink.getAttribute('href') !== targetHref) {
+        iconLink.setAttribute('href', targetHref)
+        iconLink.removeAttribute('type')
+      }
+    }
+  }, [settings.primary_color, settings.secondary_color, settings.favicon_url])
+
   const value = useMemo<SiteSettingsContextValue>(
     () => ({
       settings,

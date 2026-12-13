@@ -7,6 +7,8 @@ import {
 } from 'react'
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   Camera,
   Loader2,
   Plus,
@@ -26,10 +28,26 @@ import {
   supabase,
   uploadSiteImage,
 } from '../../lib/supabase'
-import type { OpeningHoursRow } from '../../types/siteSettings'
+import { DEFAULT_CATEGORIES } from '../../types/dish'
+import {
+  DEFAULT_CATEGORY_DESCRIPTIONS,
+  type OpeningHoursRow,
+} from '../../types/siteSettings'
 
 interface SiteContentTabProps {
   onToast: (message: string) => void
+}
+
+function formatSaveError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err ?? '')
+  if (
+    msg.includes('schema cache') ||
+    msg.includes('does not exist') ||
+    msg.includes('PGRST204')
+  ) {
+    return 'Een aantal nieuwe velden staan nog niet in Supabase. Voer eenmalig supabase/upgrade_full_cms.sql uit in de Supabase SQL Editor en sla daarna opnieuw op.'
+  }
+  return msg || 'Opslaan is mislukt. Probeer het opnieuw.'
 }
 
 interface ImageSlotProps {
@@ -85,8 +103,8 @@ function SiteImageUploadSlot({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center bg-qisir-gradient-soft px-3 text-center">
-              <span className="font-display text-xs font-semibold tracking-wider text-[#259B8A] uppercase">
+            <div className="bg-qisir-gradient-soft flex h-full w-full flex-col items-center justify-center px-3 text-center">
+              <span className="text-qisir-primary font-display text-xs font-semibold tracking-wider uppercase">
                 Geen foto
               </span>
               <span className="mt-1 text-[11px] text-[#51635C]">
@@ -149,8 +167,7 @@ function SiteImageUploadSlot({
                 <strong className="text-[#259B8A]">
                   {formatFileSize(pendingImage.compressedSize)}
                 </strong>{' '}
-                ({pendingImage.width}×{pendingImage.height} ·{' '}
-                {pendingImage.mimeType === 'image/webp' ? 'WebP' : 'JPEG'})
+                ({pendingImage.width}×{pendingImage.height})
               </span>
             </div>
           )}
@@ -163,17 +180,45 @@ function SiteImageUploadSlot({
 export function SiteContentTab({ onToast }: SiteContentTabProps) {
   const { settings, setLocalSettings, refreshSettings } = useSiteSettings()
 
+  // Hero
+  const [heroEyebrow, setHeroEyebrow] = useState(settings.hero_eyebrow)
   const [heroBadge, setHeroBadge] = useState(settings.hero_badge)
+  const [heroBadgeSubtitle, setHeroBadgeSubtitle] = useState(
+    settings.hero_badge_subtitle
+  )
   const [heroTitle, setHeroTitle] = useState(settings.hero_title)
   const [heroSubtitle, setHeroSubtitle] = useState(settings.hero_subtitle)
   const [heroCtaText, setHeroCtaText] = useState(settings.hero_cta_text)
 
+  // Over ons & Categorieën
+  const [aboutEyebrow, setAboutEyebrow] = useState(settings.about_eyebrow)
   const [aboutTitle, setAboutTitle] = useState(settings.about_title)
   const [aboutText, setAboutText] = useState(settings.about_text)
+  const [categoryDescriptions, setCategoryDescriptions] = useState<
+    Record<string, string>
+  >({
+    ...DEFAULT_CATEGORY_DESCRIPTIONS,
+    ...settings.category_descriptions,
+  })
 
+  // Menukaart-pagina teksten
+  const [menuEyebrow, setMenuEyebrow] = useState(settings.menu_eyebrow)
+  const [menuTitle, setMenuTitle] = useState(settings.menu_title)
+  const [menuSubtitle, setMenuSubtitle] = useState(settings.menu_subtitle)
+  const [menuDisclaimerTitle, setMenuDisclaimerTitle] = useState(
+    settings.menu_disclaimer_title
+  )
+  const [menuDisclaimerText, setMenuDisclaimerText] = useState(
+    settings.menu_disclaimer_text
+  )
+
+  // Praktische info & Footer
   const [address, setAddress] = useState(settings.address)
   const [phone, setPhone] = useState(settings.phone)
+  const [publicEmail, setPublicEmail] = useState(settings.public_email)
+  const [whatsappUrl, setWhatsappUrl] = useState(settings.whatsapp_url)
   const [instagramUrl, setInstagramUrl] = useState(settings.instagram_url)
+  const [footerText, setFooterText] = useState(settings.footer_text)
   const [openingHours, setOpeningHours] = useState<OpeningHoursRow[]>(
     settings.opening_hours.length > 0
       ? settings.opening_hours
@@ -262,6 +307,17 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
     )
   }
 
+  const moveHourRow = (index: number, dir: -1 | 1) => {
+    setOpeningHours((prev) => {
+      const target = index + dir
+      if (target < 0 || target >= prev.length) return prev
+      const copy = [...prev]
+      const [moved] = copy.splice(index, 1)
+      copy.splice(target, 0, moved)
+      return copy
+    })
+  }
+
   const addHourRow = () => {
     setOpeningHours((prev) => [...prev, { day: '', hours: '' }])
   }
@@ -277,6 +333,11 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
     const cleanedHours = openingHours
       .map((row) => ({ day: row.day.trim(), hours: row.hours.trim() }))
       .filter((row) => row.day || row.hours)
+
+    const cleanedCategories: Record<string, string> = {}
+    for (const cat of DEFAULT_CATEGORIES) {
+      cleanedCategories[cat] = (categoryDescriptions[cat] ?? '').trim()
+    }
 
     setSaving(true)
 
@@ -294,17 +355,29 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
       setLocalSettings({
         ...settings,
+        hero_eyebrow: heroEyebrow.trim(),
         hero_badge: heroBadge.trim(),
+        hero_badge_subtitle: heroBadgeSubtitle.trim(),
         hero_title: heroTitle.trim(),
         hero_subtitle: heroSubtitle.trim(),
         hero_cta_text: heroCtaText.trim(),
         hero_image_url: nextHeroUrl,
+        about_eyebrow: aboutEyebrow.trim(),
         about_title: aboutTitle.trim(),
         about_text: aboutText.trim(),
         about_image_url: nextAboutUrl,
+        category_descriptions: cleanedCategories,
+        menu_eyebrow: menuEyebrow.trim(),
+        menu_title: menuTitle.trim(),
+        menu_subtitle: menuSubtitle.trim(),
+        menu_disclaimer_title: menuDisclaimerTitle.trim(),
+        menu_disclaimer_text: menuDisclaimerText.trim(),
         address: address.trim(),
         phone: phone.trim(),
+        public_email: publicEmail.trim(),
+        whatsapp_url: whatsappUrl.trim(),
         instagram_url: instagramUrl.trim(),
+        footer_text: footerText.trim(),
         opening_hours: cleanedHours,
       })
 
@@ -313,7 +386,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
       setRemoveHeroImage(false)
       setRemoveAboutImage(false)
       setSaving(false)
-      onToast('Website teksten en foto’s zijn bijgewerkt (demo-modus).')
+      onToast('Alle paginateksten en foto’s zijn bijgewerkt (demo-modus).')
       return
     }
 
@@ -347,17 +420,29 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
       const updatePayload = {
         id: 1,
+        hero_eyebrow: heroEyebrow.trim(),
         hero_badge: heroBadge.trim(),
+        hero_badge_subtitle: heroBadgeSubtitle.trim(),
         hero_title: heroTitle.trim(),
         hero_subtitle: heroSubtitle.trim(),
         hero_cta_text: heroCtaText.trim(),
         hero_image_url: finalHeroUrl,
+        about_eyebrow: aboutEyebrow.trim(),
         about_title: aboutTitle.trim(),
         about_text: aboutText.trim(),
         about_image_url: finalAboutUrl,
+        category_descriptions: cleanedCategories,
+        menu_eyebrow: menuEyebrow.trim(),
+        menu_title: menuTitle.trim(),
+        menu_subtitle: menuSubtitle.trim(),
+        menu_disclaimer_title: menuDisclaimerTitle.trim(),
+        menu_disclaimer_text: menuDisclaimerText.trim(),
         address: address.trim(),
         phone: phone.trim(),
+        public_email: publicEmail.trim(),
+        whatsapp_url: whatsappUrl.trim(),
         instagram_url: instagramUrl.trim(),
+        footer_text: footerText.trim(),
         opening_hours: cleanedHours,
       }
 
@@ -367,7 +452,6 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
       if (upsertError) throw upsertError
 
-      // Clean up old images from `site-images` bucket after successful DB update
       if (oldHeroUrl && (uploadedHeroUrl || removeHeroImage)) {
         await deleteSiteImageFromStorage(oldHeroUrl)
       }
@@ -381,16 +465,12 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
       setRemoveAboutImage(false)
 
       await refreshSettings()
-      onToast('Website teksten en foto’s zijn opgeslagen!')
+      onToast('Alle website-teksten en foto’s zijn opgeslagen!')
     } catch (err) {
       if (uploadedHeroUrl) await deleteSiteImageFromStorage(uploadedHeroUrl)
       if (uploadedAboutUrl) await deleteSiteImageFromStorage(uploadedAboutUrl)
       console.error('Fout bij opslaan website-instellingen:', err)
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Opslaan in site_settings is mislukt. Probeer het opnieuw.'
-      )
+      setError(formatSaveError(err))
     } finally {
       setSaving(false)
     }
@@ -398,6 +478,34 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      {/* Quick jump navigation inside the tab */}
+      <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+        <a
+          href="#cms-hero"
+          className="shrink-0 rounded-full border border-[#E6E2D6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A2622] hover:border-[#259B8A]"
+        >
+          1. Startpagina (Hero)
+        </a>
+        <a
+          href="#cms-about"
+          className="shrink-0 rounded-full border border-[#E6E2D6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A2622] hover:border-[#259B8A]"
+        >
+          2. Over ons &amp; Categorieën
+        </a>
+        <a
+          href="#cms-menu-copy"
+          className="shrink-0 rounded-full border border-[#E6E2D6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A2622] hover:border-[#259B8A]"
+        >
+          3. Menukaart-teksten
+        </a>
+        <a
+          href="#cms-info"
+          className="shrink-0 rounded-full border border-[#E6E2D6] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1A2622] hover:border-[#259B8A]"
+        >
+          4. Adres, Tijden &amp; Footer
+        </a>
+      </div>
+
       {error && (
         <div
           role="alert"
@@ -411,21 +519,24 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         </div>
       )}
 
-      {/* Hero Section Settings */}
-      <section className="qisir-card space-y-5 rounded-3xl p-5 sm:p-7">
+      {/* 1. Hero Section */}
+      <section
+        id="cms-hero"
+        className="qisir-card scroll-mt-24 space-y-5 rounded-3xl p-5 sm:p-7"
+      >
         <div>
           <h2 className="font-display text-2xl font-medium text-[#1A2622]">
-            Hero-sectie (bovenaan Home)
+            1. Startpagina — Bovenaan (Hero)
           </h2>
           <p className="mt-1 text-sm text-[#51635C]">
-            Pas de titel, introtekst, knop en eigen foto bovenaan de startpagina aan.
+            Dit is het eerste wat bezoekers zien zodra ze je website openen.
           </p>
         </div>
 
         <SiteImageUploadSlot
           idPrefix="hero-image"
-          label="Hero-foto (eigen foto)"
-          description="Max. 1400px breed · Automatisch gecomprimeerd naar WebP/JPEG (~200 KB) in bucket site-images."
+          label="Hoofdfoto op startpagina"
+          description="Wordt automatisch gecomprimeerd naar max. 1400px breed (~200 KB). Zonder foto tonen we een rustige typografische kaart."
           existingUrl={settings.hero_image_url}
           pendingImage={pendingHeroImage}
           markedForRemoval={removeHeroImage}
@@ -441,10 +552,46 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
+              htmlFor="site-hero-eyebrow"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Klein label boven de titel
+            </label>
+            <input
+              id="site-hero-eyebrow"
+              type="text"
+              value={heroEyebrow}
+              onChange={(e) => setHeroEyebrow(e.target.value)}
+              placeholder="Amsterdam · Café & Cateringkeuken"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="site-hero-cta"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Tekst op de hoofdknop
+            </label>
+            <input
+              id="site-hero-cta"
+              type="text"
+              value={heroCtaText}
+              onChange={(e) => setHeroCtaText(e.target.value)}
+              placeholder="Bekijk de menukaart"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
               htmlFor="site-hero-badge"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              Badge-tekst (hero_badge)
+              Keurmerk / Halal-badge
             </label>
             <input
               id="site-hero-badge"
@@ -458,17 +605,17 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
           <div>
             <label
-              htmlFor="site-hero-cta"
+              htmlFor="site-hero-badge-sub"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              Knoptekst (hero_cta_text)
+              Korte regel onder de badge
             </label>
             <input
-              id="site-hero-cta"
+              id="site-hero-badge-sub"
               type="text"
-              value={heroCtaText}
-              onChange={(e) => setHeroCtaText(e.target.value)}
-              placeholder="Bekijk de menukaart"
+              value={heroBadgeSubtitle}
+              onChange={(e) => setHeroBadgeSubtitle(e.target.value)}
+              placeholder="Elke ochtend vers bereid in Amsterdam"
               className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
             />
           </div>
@@ -479,14 +626,13 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
             htmlFor="site-hero-title"
             className="block text-sm font-semibold text-[#1A2622]"
           >
-            Hoofdtitel (hero_title)
+            Hoofdtitel
           </label>
           <input
             id="site-hero-title"
             type="text"
             value={heroTitle}
             onChange={(e) => setHeroTitle(e.target.value)}
-            placeholder="Delicious fresh salads, met liefde bereid."
             className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
           />
         </div>
@@ -496,7 +642,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
             htmlFor="site-hero-subtitle"
             className="block text-sm font-semibold text-[#1A2622]"
           >
-            Introductietekst (hero_subtitle)
+            Introductietekst
           </label>
           <textarea
             id="site-hero-subtitle"
@@ -508,21 +654,24 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
         </div>
       </section>
 
-      {/* Over QISIR Section */}
-      <section className="qisir-card space-y-5 rounded-3xl p-5 sm:p-7">
+      {/* 2. Over ons & Categorieën */}
+      <section
+        id="cms-about"
+        className="qisir-card scroll-mt-24 space-y-5 rounded-3xl p-5 sm:p-7"
+      >
         <div>
           <h2 className="font-display text-2xl font-medium text-[#1A2622]">
-            Over QISIR-sectie
+            2. Over ons &amp; Categorie-omschrijvingen
           </h2>
           <p className="mt-1 text-sm text-[#51635C]">
-            Vertel het verhaal van QISIR Amsterdam en voeg optioneel een sfeer- of keukenfoto toe.
+            Vertel iets over jullie keuken, achtergrond of opening van de nieuwe vestiging.
           </p>
         </div>
 
         <SiteImageUploadSlot
           idPrefix="about-image"
-          label="Over ons-foto (about_image_url)"
-          description="Max. 1400px breed · Automatisch gecomprimeerd naar WebP/JPEG (~200 KB) in bucket site-images."
+          label="Sfeer- of keukenfoto bij Over ons"
+          description="Max. 1400px breed (~200 KB). Zonder foto tonen we de 4 overzichtelijke menucategorie-kaarten."
           existingUrl={settings.about_image_url}
           pendingImage={pendingAboutImage}
           markedForRemoval={removeAboutImage}
@@ -535,20 +684,39 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
           }}
         />
 
-        <div>
-          <label
-            htmlFor="site-about-title"
-            className="block text-sm font-semibold text-[#1A2622]"
-          >
-            Titel (about_title)
-          </label>
-          <input
-            id="site-about-title"
-            type="text"
-            value={aboutTitle}
-            onChange={(e) => setAboutTitle(e.target.value)}
-            className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="site-about-eyebrow"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Klein label boven Over ons
+            </label>
+            <input
+              id="site-about-eyebrow"
+              type="text"
+              value={aboutEyebrow}
+              onChange={(e) => setAboutEyebrow(e.target.value)}
+              placeholder="Onze keuken"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="site-about-title"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Titel Over ons
+            </label>
+            <input
+              id="site-about-title"
+              type="text"
+              value={aboutTitle}
+              onChange={(e) => setAboutTitle(e.target.value)}
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
         </div>
 
         <div>
@@ -556,7 +724,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
             htmlFor="site-about-text"
             className="block text-sm font-semibold text-[#1A2622]"
           >
-            Verhaal / beschrijving (about_text)
+            Verhaal / beschrijving
           </label>
           <textarea
             id="site-about-text"
@@ -566,16 +734,151 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
             className="mt-1.5 w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-3 text-base leading-relaxed text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
           />
         </div>
+
+        <div className="border-t border-[#EFECE2] pt-4">
+          <h3 className="text-sm font-semibold text-[#1A2622]">
+            Korte omschrijvingen van de 4 categorie-kaarten op Home
+          </h3>
+          <div className="mt-3 grid gap-3.5 sm:grid-cols-2">
+            {DEFAULT_CATEGORIES.map((category) => (
+              <div
+                key={category}
+                className="rounded-2xl border border-[#E6E2D6] bg-[#FAF9F5] p-3.5"
+              >
+                <label
+                  htmlFor={`cat-desc-${category}`}
+                  className="block text-xs font-semibold text-[#1A2622]"
+                >
+                  {category}
+                </label>
+                <textarea
+                  id={`cat-desc-${category}`}
+                  rows={2}
+                  value={categoryDescriptions[category] ?? ''}
+                  onChange={(e) =>
+                    setCategoryDescriptions((prev) => ({
+                      ...prev,
+                      [category]: e.target.value,
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-[#D8D3C5] bg-white px-3 py-2 text-sm text-[#1A2622] focus:border-[#259B8A] focus:outline-none"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
-      {/* Practical Info & Opening Hours */}
-      <section className="qisir-card space-y-5 rounded-3xl p-5 sm:p-7">
+      {/* 3. Menukaart-pagina teksten */}
+      <section
+        id="cms-menu-copy"
+        className="qisir-card scroll-mt-24 space-y-4 rounded-3xl p-5 sm:p-7"
+      >
         <div>
           <h2 className="font-display text-2xl font-medium text-[#1A2622]">
-            Adres, contactgegevens &amp; openingstijden
+            3. Teksten op de Menukaart-pagina
           </h2>
           <p className="mt-1 text-sm text-[#51635C]">
-            Deze gegevens worden automatisch getoond op de Homepagina, de Contactpagina én in de Footer.
+            Pas de koptekst bovenaan de menukaart en de allergenen-melding onderaan aan.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="site-menu-eyebrow"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Klein label boven menukaart
+            </label>
+            <input
+              id="site-menu-eyebrow"
+              type="text"
+              value={menuEyebrow}
+              onChange={(e) => setMenuEyebrow(e.target.value)}
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="site-menu-title"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Titel van de menukaart
+            </label>
+            <input
+              id="site-menu-title"
+              type="text"
+              value={menuTitle}
+              onChange={(e) => setMenuTitle(e.target.value)}
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="site-menu-subtitle"
+            className="block text-sm font-semibold text-[#1A2622]"
+          >
+            Introductietekst menukaart
+          </label>
+          <textarea
+            id="site-menu-subtitle"
+            rows={3}
+            value={menuSubtitle}
+            onChange={(e) => setMenuSubtitle(e.target.value)}
+            className="mt-1.5 w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-3 text-base leading-relaxed text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="border-t border-[#EFECE2] pt-4 space-y-4">
+          <div>
+            <label
+              htmlFor="site-menu-disclaimer-title"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Titel allergenen-disclaimer (onderaan menukaart)
+            </label>
+            <input
+              id="site-menu-disclaimer-title"
+              type="text"
+              value={menuDisclaimerTitle}
+              onChange={(e) => setMenuDisclaimerTitle(e.target.value)}
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="site-menu-disclaimer-text"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Tekst allergenen-disclaimer
+            </label>
+            <textarea
+              id="site-menu-disclaimer-text"
+              rows={4}
+              value={menuDisclaimerText}
+              onChange={(e) => setMenuDisclaimerText(e.target.value)}
+              className="mt-1.5 w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-3 text-base leading-relaxed text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Practical Info, Opening Hours & Footer */}
+      <section
+        id="cms-info"
+        className="qisir-card scroll-mt-24 space-y-5 rounded-3xl p-5 sm:p-7"
+      >
+        <div>
+          <h2 className="font-display text-2xl font-medium text-[#1A2622]">
+            4. Adres, Openingstijden, Socials &amp; Footer
+          </h2>
+          <p className="mt-1 text-sm text-[#51635C]">
+            Wordt automatisch overal op de site bijgewerkt (Home, Contact en Footer).
           </p>
         </div>
 
@@ -602,7 +905,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               htmlFor="site-phone"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              Telefoonnummer
+              Telefoonnummer (optioneel)
             </label>
             <input
               id="site-phone"
@@ -616,10 +919,27 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
 
           <div>
             <label
+              htmlFor="site-public-email"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              Zichtbaar e-mailadres op de site (optioneel)
+            </label>
+            <input
+              id="site-public-email"
+              type="email"
+              value={publicEmail}
+              onChange={(e) => setPublicEmail(e.target.value)}
+              placeholder="hallo@qisiramsterdam.nl"
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label
               htmlFor="site-instagram"
               className="block text-sm font-semibold text-[#1A2622]"
             >
-              Instagram URL
+              Instagram-link
             </label>
             <input
               id="site-instagram"
@@ -630,17 +950,50 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
               className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
             />
           </div>
+
+          <div>
+            <label
+              htmlFor="site-whatsapp"
+              className="block text-sm font-semibold text-[#1A2622]"
+            >
+              WhatsApp-nummer of link (optioneel)
+            </label>
+            <input
+              id="site-whatsapp"
+              type="text"
+              value={whatsappUrl}
+              onChange={(e) => setWhatsappUrl(e.target.value)}
+              placeholder="Bijv. 0612345678 of https://wa.me/316..."
+              className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-2.5 text-base text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="site-footer-text"
+            className="block text-sm font-semibold text-[#1A2622]"
+          >
+            Korte tekst onder het logo in de footer
+          </label>
+          <textarea
+            id="site-footer-text"
+            rows={2}
+            value={footerText}
+            onChange={(e) => setFooterText(e.target.value)}
+            className="mt-1.5 w-full rounded-2xl border border-[#D8D3C5] bg-[#FAF9F5] px-4 py-3 text-base leading-relaxed text-[#1A2622] focus:border-[#259B8A] focus:bg-white focus:outline-none"
+          />
         </div>
 
         {/* Dynamic Opening Hours Rows */}
-        <div className="pt-2">
+        <div className="border-t border-[#EFECE2] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="block text-sm font-semibold text-[#1A2622]">
                 Openingstijden
               </span>
               <span className="text-xs text-[#51635C]">
-                Voeg rijen toe, pas tijden aan of verwijder dagen.
+                Voeg dagen toe, pas tijden aan of verander de volgorde.
               </span>
             </div>
             <button
@@ -676,27 +1029,47 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
                   placeholder="Bijv. 10:00 – 18:00"
                   className="min-h-[44px] flex-1 rounded-xl border border-[#D8D3C5] bg-white px-3.5 py-2 text-sm text-[#1A2622] focus:border-[#259B8A] focus:outline-none sm:max-w-[220px]"
                 />
-                <button
-                  type="button"
-                  onClick={() => removeHourRow(idx)}
-                  aria-label={`Verwijder openingstijd rij ${idx + 1}`}
-                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white text-[#51635C] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => moveHourRow(idx, -1)}
+                    aria-label={`Verplaats rij ${idx + 1} omhoog`}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white text-[#1A2622] hover:border-[#259B8A] disabled:opacity-35"
+                  >
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === openingHours.length - 1}
+                    onClick={() => moveHourRow(idx, 1)}
+                    aria-label={`Verplaats rij ${idx + 1} omlaag`}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white text-[#1A2622] hover:border-[#259B8A] disabled:opacity-35"
+                  >
+                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeHourRow(idx)}
+                    aria-label={`Verwijder openingstijd rij ${idx + 1}`}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E6E2D6] bg-white text-[#51635C] hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Save Action */}
-      <div className="flex justify-end">
+      {/* Sticky Save Action */}
+      <div className="sticky bottom-4 z-20 flex justify-end">
         <button
           type="submit"
           id="save-site-content-btn"
           disabled={saving || compressingHero || compressingAbout}
-          className="btn-qisir-primary inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-8 py-3 text-base font-semibold disabled:opacity-60 sm:w-auto"
+          className="btn-qisir-primary inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-8 py-3 text-base font-semibold shadow-lg disabled:opacity-60 sm:w-auto"
         >
           {saving ? (
             <>
@@ -706,7 +1079,7 @@ export function SiteContentTab({ onToast }: SiteContentTabProps) {
           ) : (
             <>
               <Save className="h-5 w-5" aria-hidden="true" />
-              <span>Teksten &amp; foto&apos;s opslaan</span>
+              <span>Alle teksten &amp; foto&apos;s opslaan</span>
             </>
           )}
         </button>
