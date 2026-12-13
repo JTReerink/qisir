@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="qisir-grad" x1="8" y1="54" x2="56" y2="10" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#259B8A" />
+      <stop offset="100%" stop-color="#BFC849" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="#FAF9F5" />
+  <path
+    d="M47.8 21.2C44.1 14.3 36.2 10.7 28.2 12.1C17.8 14 11 23.9 12.8 34.4C14.7 44.8 24.7 51.8 35.1 49.9C44.5 48.2 51.1 39.8 50.8 30.2"
+    stroke="url(#qisir-grad)"
+    stroke-width="5.5"
+    stroke-linecap="round"
+  />
+  <path
+    d="M39.5 39.5L49 48.5"
+    stroke="url(#qisir-grad)"
+    stroke-width="4.5"
+    stroke-linecap="round"
+  />
+  <circle cx="32" cy="31" r="6" fill="url(#qisir-grad)" opacity="0.22" />
+</svg>
