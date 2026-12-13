@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
   Check,
@@ -14,6 +14,7 @@ import {
 import { HalalBadge } from '../components/HalalBadge'
 import { DishCard } from '../components/menu/DishCard'
 import { MenuSkeleton } from '../components/menu/MenuSkeleton'
+import { useSiteSettings } from '../context/siteSettingsStore'
 import { DEMO_DISHES } from '../data/demoDishes'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import {
@@ -25,8 +26,13 @@ import {
   slugifyCategory,
   type Dish,
 } from '../types/dish'
+import {
+  formatInstagramHandle,
+  normalizeExternalUrl,
+} from '../types/siteSettings'
 
 export function MenuPage() {
+  const { settings } = useSiteSettings()
   const [searchParams, setSearchParams] = useSearchParams()
   const [dishes, setDishes] = useState<Dish[]>(() =>
     isSupabaseConfigured ? [] : DEMO_DISHES
@@ -218,7 +224,11 @@ export function MenuPage() {
           </p>
         </div>
 
-        <HalalBadge variant="default" className="self-start md:self-auto" />
+        <HalalBadge
+          variant="default"
+          label={settings.hero_badge}
+          className="self-start md:self-auto"
+        />
       </header>
 
       {/* Preview Mode Notice when Supabase env vars are not set yet */}
@@ -530,22 +540,27 @@ export function MenuPage() {
               gerechten. Omdat alle salades, dips, broodjes en gebak in dezelfde
               kleinschalige keuken worden bereid, kunnen sporen van allergenen en
               kruisbesmetting helaas nooit 100% worden uitgesloten. Heb je een ernstige
-              voedselallergie of dieetwens? Laat het ons altijd even weten via{' '}
-              <a
-                href="mailto:hallo@qisiramsterdam.nl"
+              voedselallergie of dieetwens? Laat het ons altijd even weten via onze{' '}
+              <Link
+                to="/contact"
                 className="font-semibold text-[#259B8A] underline underline-offset-2"
               >
-                hallo@qisiramsterdam.nl
-              </a>{' '}
-              of stuur een berichtje op Instagram{' '}
-              <a
-                href="https://www.instagram.com/qisir_amsterdam/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#259B8A] underline underline-offset-2"
-              >
-                @qisir_amsterdam
-              </a>
+                contactpagina
+              </Link>
+              {normalizeExternalUrl(settings.instagram_url) && (
+                <>
+                  {' '}
+                  of stuur een berichtje op Instagram{' '}
+                  <a
+                    href={normalizeExternalUrl(settings.instagram_url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#259B8A] underline underline-offset-2"
+                  >
+                    {formatInstagramHandle(settings.instagram_url)}
+                  </a>
+                </>
+              )}
               , dan denken we graag met je mee.
             </p>
           </div>

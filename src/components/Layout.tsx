@@ -1,6 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Menu, ShieldCheck, UtensilsCrossed, X } from 'lucide-react'
+import {
+  Clock,
+  MapPin,
+  Menu,
+  Phone,
+  ShieldCheck,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react'
+import { useSiteSettings } from '../context/siteSettingsStore'
+import {
+  formatInstagramHandle,
+  normalizeExternalUrl,
+} from '../types/siteSettings'
 import { InstagramIcon } from './InstagramIcon'
 import { QisirLogo } from './QisirLogo'
 
@@ -8,13 +21,16 @@ interface LayoutProps {
   children: ReactNode
 }
 
-const INSTAGRAM_URL = 'https://www.instagram.com/qisir_amsterdam/'
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function Layout({ children }: LayoutProps) {
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null)
   const location = useLocation()
   const mobileMenuOpen = openMenuPath === location.pathname
+  const { settings } = useSiteSettings()
+
+  const instagramHref = normalizeExternalUrl(settings.instagram_url)
+  const instagramHandle = formatInstagramHandle(settings.instagram_url)
 
   // Scroll to top on pathname change
   useEffect(() => {
@@ -63,16 +79,21 @@ export function Layout({ children }: LayoutProps) {
             <NavLink to="/menu" className={navLinkClass} id="nav-menu-link">
               Menukaart
             </NavLink>
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              id="nav-instagram-link"
-              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[#1A2622]/80 transition-colors hover:bg-[#1A2622]/4 hover:text-[#1A2622]"
-            >
-              <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
-              <span>@qisir_amsterdam</span>
-            </a>
+            <NavLink to="/contact" className={navLinkClass} id="nav-contact-link">
+              Contact
+            </NavLink>
+            {instagramHref && (
+              <a
+                href={instagramHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                id="nav-instagram-link"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[#1A2622]/80 transition-colors hover:bg-[#1A2622]/4 hover:text-[#1A2622]"
+              >
+                <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                <span>{instagramHandle}</span>
+              </a>
+            )}
 
             <div className="ml-2 h-5 w-px bg-[#E6E2D6]" aria-hidden="true" />
 
@@ -141,15 +162,29 @@ export function Layout({ children }: LayoutProps) {
               >
                 Menukaart
               </NavLink>
-              <a
-                href={INSTAGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-[48px] items-center gap-2.5 rounded-xl px-4 text-base font-medium text-[#1A2622] hover:bg-white"
+              <NavLink
+                to="/contact"
+                className={({ isActive }) =>
+                  `flex min-h-[48px] items-center rounded-xl px-4 text-base font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[#259B8A]/10 text-[#259B8A]'
+                      : 'text-[#1A2622] hover:bg-white'
+                  }`
+                }
               >
-                <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
-                <span>Instagram @qisir_amsterdam</span>
-              </a>
+                Contact
+              </NavLink>
+              {instagramHref && (
+                <a
+                  href={instagramHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-[48px] items-center gap-2.5 rounded-xl px-4 text-base font-medium text-[#1A2622] hover:bg-white"
+                >
+                  <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                  <span>Instagram {instagramHandle}</span>
+                </a>
+              )}
               <NavLink
                 to="/admin"
                 className={({ isActive }) =>
@@ -173,21 +208,85 @@ export function Layout({ children }: LayoutProps) {
         {children}
       </main>
 
-      {/* Warm Boutique Footer */}
+      {/* Dynamic Footer driven by site_settings */}
       <footer className="mt-16 border-t border-[#E6E2D6] bg-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-12">
-            <div className="md:col-span-5">
+            {/* Brand & Contact Details */}
+            <div className="md:col-span-4">
               <Link to="/" className="inline-block" aria-label="QISIR Amsterdam">
                 <QisirLogo variant="footer" />
               </Link>
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#51635C]">
-                Delicious fresh salads · 100% Halal. Kleinschalig café en cateringkeuken
-                in Amsterdam voor dagverse salades, dips, hartige broodjes, gebak en de
-                bekende Verwenbox.
+                Delicious fresh salads · {settings.hero_badge || '100% Halal & Dagvers'}.
               </p>
+
+              <div className="mt-5 space-y-2.5 text-sm text-[#51635C]">
+                {settings.address.trim() && (
+                  <div className="flex items-start gap-2.5">
+                    <MapPin
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#259B8A]"
+                      aria-hidden="true"
+                    />
+                    <span className="whitespace-pre-line">{settings.address}</span>
+                  </div>
+                )}
+
+                {settings.phone.trim() && (
+                  <a
+                    href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`}
+                    className="flex items-center gap-2.5 text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                  >
+                    <Phone
+                      className="h-4 w-4 shrink-0 text-[#259B8A]"
+                      aria-hidden="true"
+                    />
+                    <span>{settings.phone}</span>
+                  </a>
+                )}
+
+                {instagramHref && (
+                  <a
+                    href={instagramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-2 rounded-full border border-[#259B8A]/25 bg-[#FAF9F5] px-4 py-2 text-sm font-semibold text-[#1A2622] transition-colors hover:border-[#259B8A] hover:text-[#259B8A]"
+                  >
+                    <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                    <span>{instagramHandle}</span>
+                  </a>
+                )}
+              </div>
             </div>
 
+            {/* Opening Hours from site_settings */}
+            <div className="md:col-span-5">
+              <h2 className="flex items-center gap-2 font-display text-sm font-semibold tracking-wider text-[#1A2622] uppercase">
+                <Clock className="h-4 w-4 text-[#259B8A]" aria-hidden="true" />
+                <span>Openingstijden</span>
+              </h2>
+              {settings.opening_hours.length > 0 ? (
+                <dl className="mt-4 space-y-2 text-sm">
+                  {settings.opening_hours.map((row, idx) => (
+                    <div
+                      key={`${row.day}-${idx}`}
+                      className="flex items-baseline justify-between gap-4 border-b border-[#F2EFE6] pb-1.5 last:border-b-0"
+                    >
+                      <dt className="text-[#51635C]">{row.day}</dt>
+                      <dd className="tabular-price shrink-0 text-right font-medium text-[#1A2622]">
+                        {row.hours}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-4 text-sm text-[#51635C]">
+                  Openingstijden volgen binnenkort.
+                </p>
+              )}
+            </div>
+
+            {/* Navigation */}
             <div className="md:col-span-3">
               <h2 className="font-display text-sm font-semibold tracking-wider text-[#1A2622] uppercase">
                 Navigatie
@@ -211,6 +310,15 @@ export function Layout({ children }: LayoutProps) {
                 </li>
                 <li>
                   <Link
+                    to="/contact"
+                    id="footer-contact-link"
+                    className="transition-colors hover:text-[#259B8A]"
+                  >
+                    Contact &amp; Catering
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     to="/admin"
                     id="footer-admin-link"
                     className="inline-flex items-center gap-1.5 transition-colors hover:text-[#259B8A]"
@@ -221,32 +329,13 @@ export function Layout({ children }: LayoutProps) {
                 </li>
               </ul>
             </div>
-
-            <div className="md:col-span-4">
-              <h2 className="font-display text-sm font-semibold tracking-wider text-[#1A2622] uppercase">
-                Volg &amp; Contact
-              </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#51635C]">
-                Blijf op de hoogte van de opening van onze nieuwe vestiging in Amsterdam
-                en de lancering van online vooruit bestellen.
-              </p>
-              <a
-                href={INSTAGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#259B8A]/25 bg-[#FAF9F5] px-4 py-2 text-sm font-semibold text-[#1A2622] transition-colors hover:border-[#259B8A] hover:text-[#259B8A]"
-              >
-                <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
-                <span>@qisir_amsterdam</span>
-              </a>
-            </div>
           </div>
 
           <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#EFECE2] pt-6 text-xs text-[#51635C] sm:flex-row sm:items-center">
             <p>© {CURRENT_YEAR} QISIR Amsterdam. Alle rechten voorbehouden.</p>
             <p className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-qisir-gradient" aria-hidden="true" />
-              <span>100% Halal &amp; Dagvers bereid in Amsterdam</span>
+              <span>{settings.hero_badge || '100% Halal & Dagvers'} · Amsterdam</span>
             </p>
           </div>
         </div>

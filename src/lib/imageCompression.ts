@@ -8,9 +8,12 @@ export interface CompressedImageResult {
   mimeType: 'image/webp' | 'image/jpeg'
 }
 
-const MAX_WIDTH = 1200
-const MAX_HEIGHT = 1600
-const TARGET_MAX_BYTES = 155 * 1024 // ~150 KB target
+export interface CompressImageOptions {
+  maxWidth: number
+  maxHeight?: number
+  targetMaxBytes: number
+  defaultBaseName?: string
+}
 
 function detectWebPSupport(): boolean {
   try {
@@ -64,7 +67,11 @@ function loadViaHtmlImage(file: File): Promise<{
 
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl)
-      reject(new Error('Kon de gekozen afbeelding niet uitlezen. Probeer een ander bestand (JPG, PNG of WebP).'))
+      reject(
+        new Error(
+          'Kon de gekozen afbeelding niet uitlezen. Probeer een ander bestand (JPG, PNG of WebP).'
+        )
+      )
     }
 
     img.src = objectUrl
@@ -92,18 +99,29 @@ function canvasToBlob(
 }
 
 /**
- * Resizes an image client-side via HTML Canvas to max 1200px wide and compresses
- * it to WebP (or JPEG fallback) targeting ~150 KB before uploading to Supabase Storage.
+ * Resizes an image client-side via HTML Canvas and compresses it to WebP
+ * (or JPEG fallback) targeting the configured max width and byte budget.
  */
-export async function compressDishImage(
-  inputFile: File
+export async function compressImage(
+  inputFile: File,
+  options: CompressImageOptions
 ): Promise<CompressedImageResult> {
   if (!inputFile.type.startsWith('image/')) {
-    throw new Error('Kies een geldig afbeeldingsbestand (bijv. JPG, PNG of WebP).')
+    throw new Error(
+      'Kies een geldig afbeeldingsbestand (bijv. JPG, PNG of WebP).'
+    )
   }
 
-  const { source, width: origWidth, height: origHeight, cleanup } =
-    await loadImageElement(inputFile)
+  const maxWidth = options.maxWidth
+  const maxHeight = options.maxHeight ?? Math.round(options.maxWidth * 1.4)
+  const targetMaxBytes = options.targetMaxBytes
+
+  const {
+    source,
+    width: origWidth,
+    height: origHeight,
+    cleanup,
+  } = await loadImageElement(inputFile)
 
   try {
     const preferredMime: 'image/webp' | 'image/jpeg' = detectWebPSupport()
@@ -111,11 +129,11 @@ export async function compressDishImage(
       : 'image/jpeg'
 
     let scale = 1
-    if (origWidth > MAX_WIDTH) {
-      scale = Math.min(scale, MAX_WIDTH / origWidth)
+    if (origWidth > maxWidth) {
+      scale = Math.min(scale, maxWidth / origWidth)
     }
-    if (origHeight * scale > MAX_HEIGHT) {
-      scale = Math.min(scale, MAX_HEIGHT / origHeight)
+    if (origHeight * scale > maxHeight) {
+      scale = Math.min(scale, maxHeight / origHeight)
     }
 
     let targetWidth = Math.max(1, Math.round(origWidth * scale))
@@ -130,7 +148,6 @@ export async function compressDishImage(
     const drawToCanvas = (w: number, h: number) => {
       canvas.width = w
       canvas.height = h
-      // Warm white fill prevents black background if PNG transparency converts to JPEG
       ctx.fillStyle = '#FAF9F5'
       ctx.fillRect(0, 0, w, h)
       ctx.imageSmoothingEnabled = true
@@ -143,27 +160,34 @@ export async function compressDishImage(
     const qualitySteps = [0.84, 0.76, 0.68, 0.6, 0.52, 0.45]
     let bestBlob = await canvasToBlob(canvas, preferredMime, qualitySteps[0])
 
-    for (let i = 1; i < qualitySteps.length && bestBlob.size > TARGET_MAX_BYTES; i++) {
+    for (
+      let i = 1;
+      i < qualitySteps.length && bestBlob.size > targetMaxBytes;
+      i++
+    ) {
       bestBlob = await canvasToBlob(canvas, preferredMime, qualitySteps[i])
     }
 
-    // If a high-detail photo is still significantly over ~180 KB, scale down slightly once more
-    if (bestBlob.size > 185 * 1024 && targetWidth > 900) {
+    // If a detailed photo is still noticeably over target, scale down slightly once more
+    if (bestBlob.size > targetMaxBytes * 1.2 && targetWidth > 900) {
       targetWidth = Math.round(targetWidth * 0.8)
       targetHeight = Math.round(targetHeight * 0.8)
       drawToCanvas(targetWidth, targetHeight)
       bestBlob = await canvasToBlob(canvas, preferredMime, 0.68)
-      if (bestBlob.size > TARGET_MAX_BYTES) {
+      if (bestBlob.size > targetMaxBytes) {
         bestBlob = await canvasToBlob(canvas, preferredMime, 0.56)
       }
     }
 
     const extension = preferredMime === 'image/webp' ? 'webp' : 'jpg'
-    const baseName = inputFile.name
-      .replace(/\.[^.]+$/, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]+/g, '-')
-      .slice(0, 40) || 'gerecht'
+    const baseName =
+      inputFile.name
+        .replace(/\.[^.]+$/, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]+/g, '-')
+        .slice(0, 40) ||
+      options.defaultBaseName ||
+      'afbeelding'
 
     const compressedFile = new File([bestBlob], `${baseName}.${extension}`, {
       type: preferredMime,
@@ -184,4 +208,33 @@ export async function compressDishImage(
   } finally {
     cleanup()
   }
+}
+
+/**
+ * Compresses a dish photo to max 1200px wide, WebP/JPEG targeting ~150 KB.
+ */
+export function compressDishImage(
+  inputFile: File
+): Promise<CompressedImageResult> {
+  return compressImage(inputFile, {
+    maxWidth: 1200,
+    maxHeight: 1600,
+    targetMaxBytes: 155 * 1024,
+    defaultBaseName: 'gerecht',
+  })
+}
+
+/**
+ * Compresses a homepage/site photo (hero or about) to max 1400px wide,
+ * WebP/JPEG targeting ~200 KB.
+ */
+export function compressSiteImage(
+  inputFile: File
+): Promise<CompressedImageResult> {
+  return compressImage(inputFile, {
+    maxWidth: 1400,
+    maxHeight: 1800,
+    targetMaxBytes: 205 * 1024,
+    defaultBaseName: 'qisir-foto',
+  })
 }

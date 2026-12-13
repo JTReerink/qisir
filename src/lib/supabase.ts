@@ -15,20 +15,22 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
   : null
 
 export const DISH_IMAGES_BUCKET = 'dish-images'
+export const SITE_IMAGES_BUCKET = 'site-images'
 
 /**
- * Extracts the storage object path inside the `dish-images` bucket from a
- * Supabase public URL. Returns null if the URL does not point to this bucket.
+ * Extracts the storage object path inside a specific bucket from a Supabase URL.
+ * Returns null if the URL does not point to that bucket.
  */
-export function extractStoragePathFromUrl(
+export function extractStoragePathFromBucket(
+  bucket: string,
   imageUrl: string | null | undefined
 ): string | null {
   if (!imageUrl) return null
 
   const markers = [
-    `/storage/v1/object/public/${DISH_IMAGES_BUCKET}/`,
-    `/storage/v1/object/authenticated/${DISH_IMAGES_BUCKET}/`,
-    `/storage/v1/object/sign/${DISH_IMAGES_BUCKET}/`,
+    `/storage/v1/object/public/${bucket}/`,
+    `/storage/v1/object/authenticated/${bucket}/`,
+    `/storage/v1/object/sign/${bucket}/`,
   ]
 
   for (const marker of markers) {
@@ -47,11 +49,21 @@ export function extractStoragePathFromUrl(
   return null
 }
 
+export function extractStoragePathFromUrl(
+  imageUrl: string | null | undefined
+): string | null {
+  return extractStoragePathFromBucket(DISH_IMAGES_BUCKET, imageUrl)
+}
+
 /**
- * Uploads a compressed dish image to Supabase Storage bucket `dish-images`
- * and returns both its public URL and object storage path.
+ * Uploads an image file to the given Supabase Storage bucket and returns
+ * its public URL and object storage path.
  */
-export async function uploadDishImage(file: File): Promise<{
+export async function uploadImageToBucket(
+  bucket: string,
+  file: File,
+  folder: string
+): Promise<{
   publicUrl: string
   storagePath: string
 }> {
@@ -65,10 +77,10 @@ export async function uploadDishImage(file: File): Promise<{
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 
-  const storagePath = `dishes/${Date.now()}-${uniqueId}.${ext}`
+  const storagePath = `${folder}/${Date.now()}-${uniqueId}.${ext}`
 
   const { error: uploadError } = await supabase.storage
-    .from(DISH_IMAGES_BUCKET)
+    .from(bucket)
     .upload(storagePath, file, {
       contentType: file.type || 'image/webp',
       cacheControl: '31536000',
@@ -76,14 +88,10 @@ export async function uploadDishImage(file: File): Promise<{
     })
 
   if (uploadError) {
-    throw new Error(
-      `Foto uploaden is mislukt: ${uploadError.message}`
-    )
+    throw new Error(`Foto uploaden is mislukt: ${uploadError.message}`)
   }
 
-  const { data } = supabase.storage
-    .from(DISH_IMAGES_BUCKET)
-    .getPublicUrl(storagePath)
+  const { data } = supabase.storage.from(bucket).getPublicUrl(storagePath)
 
   return {
     publicUrl: data.publicUrl,
@@ -92,23 +100,43 @@ export async function uploadDishImage(file: File): Promise<{
 }
 
 /**
- * Deletes an existing dish photo from the `dish-images` bucket if the URL
- * belongs to that bucket. Safe no-op for external or local fallback URLs.
+ * Deletes an image object from a Supabase Storage bucket if the URL belongs to it.
  */
-export async function deleteDishImageFromStorage(
+export async function deleteImageFromBucket(
+  bucket: string,
   imageUrl: string | null | undefined
 ): Promise<void> {
   if (!supabase) return
 
-  const storagePath = extractStoragePathFromUrl(imageUrl)
+  const storagePath = extractStoragePathFromBucket(bucket, imageUrl)
   if (!storagePath) return
 
-  const { error } = await supabase.storage
-    .from(DISH_IMAGES_BUCKET)
-    .remove([storagePath])
+  const { error } = await supabase.storage.from(bucket).remove([storagePath])
 
   if (error) {
-    // Log warning without crashing primary workflow if cleanup fails
-    console.warn('Kon oude gerechtfoto niet uit storage verwijderen:', error.message)
+    console.warn(
+      `Kon oude afbeelding niet uit bucket ${bucket} verwijderen:`,
+      error.message
+    )
   }
+}
+
+export function uploadDishImage(file: File) {
+  return uploadImageToBucket(DISH_IMAGES_BUCKET, file, 'dishes')
+}
+
+export function deleteDishImageFromStorage(
+  imageUrl: string | null | undefined
+) {
+  return deleteImageFromBucket(DISH_IMAGES_BUCKET, imageUrl)
+}
+
+export function uploadSiteImage(file: File, prefix: 'hero' | 'about') {
+  return uploadImageToBucket(SITE_IMAGES_BUCKET, file, prefix)
+}
+
+export function deleteSiteImageFromStorage(
+  imageUrl: string | null | undefined
+) {
+  return deleteImageFromBucket(SITE_IMAGES_BUCKET, imageUrl)
 }

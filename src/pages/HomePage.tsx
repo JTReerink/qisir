@@ -1,66 +1,217 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   Clock,
-  Coffee,
   Mail,
   MapPin,
   Phone,
-  ShoppingBag,
-  Sparkles,
+  UtensilsCrossed,
 } from 'lucide-react'
 import { HalalBadge } from '../components/HalalBadge'
 import { InstagramIcon } from '../components/InstagramIcon'
+import { useSiteSettings } from '../context/siteSettingsStore'
+import { DEFAULT_CATEGORIES } from '../types/dish'
+import {
+  formatInstagramHandle,
+  normalizeExternalUrl,
+} from '../types/siteSettings'
 
-const INSTAGRAM_URL = 'https://www.instagram.com/qisir_amsterdam/'
+const CATEGORY_DESCRIPTIONS: Record<string, string> = {
+  'Salades & Dips':
+    'Dagverse bulgursalades, kruidensalades en huisgemaakte mezze-dips.',
+  'Hartig & Broodjes':
+    'Knapperige börek, hartige hapjes en vers belegde broodjes.',
+  'Zoet & Gebak':
+    'Huisgemaakt gebak, pistache-lekkernijen en taartjes voor bij koffie of thee.',
+  'Boxen & Catering':
+    'Onze bekende Verwenbox en verzorgde 100% halal lunches om te delen.',
+}
 
-const HIGHLIGHTS = [
-  {
-    id: 'salades-dips',
-    title: 'Salades & Dips',
-    categoryParam: 'Salades & Dips',
-    subtitle: 'Signature kisir, kruidensalades & mezze',
-    description:
-      'Elke ochtend vers gesneden met knapperige groenten, verse munt, granaatappel en romige huisgemaakte dips.',
-    image: '/images/salades-dips.jpg',
-    imageAlt: 'Verse QISIR bulgursalade, kruidige tabbouleh en romige cacik dip in keramieken schalen',
-  },
-  {
-    id: 'hartig-broodjes',
-    title: 'Hartig & Broodjes',
-    categoryParam: 'Hartig & Broodjes',
-    subtitle: 'Knapperige börek & rijkbelegde broodjes',
-    description:
-      'Goudbruin gebakken filodeeg-rolletjes, hartige hapjes en ambachtelijke broodjes vol verse groenten en kruiden.',
-    image: '/images/hartig-broodjes.jpg',
-    imageAlt: 'Knapperige huisgemaakte börek met sesam en broodjes met gegrilde aubergine en feta',
-  },
-  {
-    id: 'zoet-gebak',
-    title: 'Zoet & Gebak',
-    categoryParam: 'Zoet & Gebak',
-    subtitle: 'Huisgemaakt gebak & pistache-lekkernijen',
-    description:
-      'Van krokante pistache baklava tot smeuïge sinaasappel-amandelcake — perfect voor bij een kop muntthee of koffie.',
-    image: '/images/zoet-gebak.jpg',
-    imageAlt: 'Huisgemaakte pistache baklava en sinaasappel-amandelcake op keramieken borden',
-  },
-  {
-    id: 'verwenbox',
-    title: 'De Verwenbox',
-    categoryParam: 'Boxen & Catering',
-    subtitle: 'Onze bekende catering- & borrelbox',
-    description:
-      'Rijkgevuld met een selectie van onze favoriete salades, dips, hartige hapjes en zoetigheden. Ideaal om te delen.',
-    image: '/images/verwenbox.jpg',
-    imageAlt: 'De bekende QISIR Verwenbox rijkgevuld met kisir, dips, börek, wijnbladeren, vijgen en baklava',
-  },
-] as const
+function HeroVisualCard({
+  imageUrl,
+  badgeText,
+}: {
+  imageUrl: string | null
+  badgeText: string
+}) {
+  const [imgError, setImgError] = useState(false)
+  const showImage = Boolean(imageUrl && !imgError)
+
+  if (showImage) {
+    return (
+      <div className="relative">
+        <div
+          className="bg-qisir-gradient pointer-events-none absolute -inset-2.5 rounded-[34px] opacity-15 blur-xl"
+          aria-hidden="true"
+        />
+        <div className="relative overflow-hidden rounded-[28px] border border-[#E6E2D6] bg-white p-2.5 shadow-xl shadow-[#1A2622]/8">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#FAF9F5]">
+            <img
+              src={imageUrl!}
+              alt="QISIR Amsterdam — dagverse salades, hapjes en gebak"
+              className="h-full w-full object-cover"
+              fetchPriority="high"
+              onError={() => setImgError(true)}
+            />
+          </div>
+          {badgeText.trim() && (
+            <div className="mt-3 sm:absolute sm:bottom-6 sm:left-6 sm:mt-0">
+              <HalalBadge variant="overlay" label={badgeText} />
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // Serene typographic QISIR gradient card when no hero_image_url is uploaded yet
+  return (
+    <div className="relative">
+      <div
+        className="bg-qisir-gradient pointer-events-none absolute -inset-2 rounded-[34px] opacity-15 blur-xl"
+        aria-hidden="true"
+      />
+      <div className="relative overflow-hidden rounded-[28px] border border-[#E6E2D6] bg-white p-7 shadow-lg shadow-[#1A2622]/6 sm:p-10">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-95"
+          style={{
+            background:
+              'radial-gradient(circle at 92% 12%, rgba(191, 200, 73, 0.22), transparent 48%), radial-gradient(circle at 8% 92%, rgba(37, 155, 138, 0.16), transparent 52%)',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative flex min-h-[300px] flex-col justify-between gap-8 sm:min-h-[360px]">
+          <div className="flex items-center justify-between gap-4">
+            <span className="font-display text-xs font-semibold tracking-[0.26em] text-[#259B8A] uppercase">
+              QISIR · Amsterdam
+            </span>
+            <svg
+              viewBox="0 0 64 64"
+              fill="none"
+              className="h-11 w-11 shrink-0"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient
+                  id="hero-card-q-grad"
+                  x1="8"
+                  y1="54"
+                  x2="56"
+                  y2="10"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#259B8A" />
+                  <stop offset="100%" stopColor="#BFC849" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M49.5 19.8C45.3 12.1 36.7 8.1 27.9 9.7C16.2 11.8 8.4 23 10.6 34.7C12.7 46.4 24 54.1 35.7 52C46.2 50.1 53.5 40.6 53.2 30"
+                stroke="url(#hero-card-q-grad)"
+                strokeWidth="4.2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M40.5 40.8L51.2 50.4"
+                stroke="url(#hero-card-q-grad)"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </div>
+
+          <div>
+            <p className="font-display text-3xl leading-tight font-light tracking-tight text-[#1A2622] sm:text-4xl">
+              Delicious fresh salads
+            </p>
+            <div className="bg-qisir-gradient mt-4 h-1 w-20 rounded-full" />
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#51635C]">
+              Salades &amp; dips, hartige broodjes, huisgemaakt gebak en rijkgevulde
+              Verwenboxen — elke dag vers bereid in onze Amsterdamse keuken.
+            </p>
+          </div>
+
+          {badgeText.trim() && (
+            <div>
+              <HalalBadge variant="default" label={badgeText} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function AboutVisualCard({ imageUrl }: { imageUrl: string | null }) {
+  const [imgError, setImgError] = useState(false)
+  const showImage = Boolean(imageUrl && !imgError)
+
+  if (showImage) {
+    return (
+      <div className="overflow-hidden rounded-[28px] border border-[#E6E2D6] bg-white p-2.5 shadow-md shadow-[#1A2622]/6">
+        <div className="aspect-[4/3] overflow-hidden rounded-[20px] bg-[#FAF9F5]">
+          <img
+            src={imageUrl!}
+            alt="Uit de keuken van QISIR Amsterdam"
+            loading="lazy"
+            className="h-full w-full object-cover"
+            onError={() => setImgError(true)}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  // Clean typographic menu pillars card when no about_image_url is uploaded yet
+  return (
+    <div className="relative overflow-hidden rounded-[28px] border border-[#E6E2D6] bg-[#FAF9F5] p-6 sm:p-8">
+      <div
+        className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#BFC849]/18 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-[#259B8A]/14 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div className="relative">
+        <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
+          Ons assortiment
+        </p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {DEFAULT_CATEGORIES.map((category, idx) => (
+            <Link
+              key={category}
+              to={`/menu?categorie=${encodeURIComponent(category)}`}
+              className="group rounded-2xl border border-[#E6E2D6] bg-white p-4 transition-all hover:border-[#259B8A]/45 hover:shadow-sm"
+            >
+              <span className="font-display text-xs font-semibold text-[#259B8A]">
+                0{idx + 1}
+              </span>
+              <h3 className="mt-1 font-display text-lg font-medium text-[#1A2622] group-hover:text-[#259B8A]">
+                {category}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[#51635C]">
+                {CATEGORY_DESCRIPTIONS[category]}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function HomePage() {
+  const { settings, loading } = useSiteSettings()
+
+  const instagramHref = normalizeExternalUrl(settings.instagram_url)
+  const instagramHandle = formatInstagramHandle(settings.instagram_url)
+
   useEffect(() => {
-    document.title = 'QISIR Amsterdam — Verse Salades, Broodjes & Catering | 100% Halal'
+    document.title =
+      'QISIR Amsterdam — Verse Salades, Broodjes & Catering | 100% Halal'
   }, [])
 
   return (
@@ -81,237 +232,179 @@ export function HomePage() {
                 </span>
               </div>
 
-              <h1 className="mt-5 font-display text-4xl leading-[1.12] font-light tracking-[-0.015em] text-[#1A2622] sm:text-5xl lg:text-[3.35rem]">
-                Delicious fresh salads,{' '}
-                <span className="font-normal text-[#1A2622]">
-                  met liefde bereid.
-                </span>
-              </h1>
-
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-[#51635C] sm:text-lg">
-                Welkom bij <strong className="font-semibold text-[#1A2622]">QISIR Amsterdam</strong>.
-                In onze kleinschalige keuken bereiden we dagelijks verse salades,
-                huisgemaakte hartige hapjes, rijkbelegde broodjes, zoet gebak en onze
-                geliefde <em>Verwenbox</em> — alles 100% halal en boordevol verse kruiden.
-              </p>
-
-              {/* Announcement Card: New location + Online pre-order coming soon */}
-              <div className="mt-7 rounded-2xl border border-[#259B8A]/20 bg-white/90 p-5 shadow-xs">
-                <div className="flex items-start gap-3.5">
-                  <span className="bg-qisir-gradient-soft mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#259B8A]">
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="space-y-1.5 text-sm leading-relaxed text-[#51635C]">
-                    <p className="font-semibold text-[#1A2622]">
-                      Binnenkort welkom in onze nieuwe vestiging in Amsterdam
-                    </p>
-                    <p>
-                      Straks schuif je gezellig bij ons aan om rustig te zitten voor lunch,
-                      koffie en gebak. Ook gaat{' '}
-                      <span className="font-medium text-[#1A2622]">
-                        online vooruit bestellen
-                      </span>{' '}
-                      binnenkort live — tot die tijd bekijk je hier alvast onze menukaart
-                      en volg je de laatste updates via Instagram.
-                    </p>
-                  </div>
+              {loading ? (
+                <div className="mt-5 space-y-4" aria-busy="true">
+                  <div className="qisir-skeleton h-12 w-5/6 rounded-xl" />
+                  <div className="qisir-skeleton h-12 w-2/3 rounded-xl" />
+                  <div className="qisir-skeleton mt-4 h-5 w-full rounded-lg" />
+                  <div className="qisir-skeleton h-5 w-4/5 rounded-lg" />
                 </div>
-              </div>
+              ) : (
+                <>
+                  <h1 className="mt-5 font-display text-4xl leading-[1.12] font-light tracking-[-0.015em] text-[#1A2622] sm:text-5xl lg:text-[3.35rem]">
+                    {settings.hero_title}
+                  </h1>
+
+                  {settings.hero_subtitle.trim() && (
+                    <p className="mt-5 max-w-xl whitespace-pre-line text-base leading-relaxed text-[#51635C] sm:text-lg">
+                      {settings.hero_subtitle}
+                    </p>
+                  )}
+                </>
+              )}
 
               {/* Primary & Secondary Actions */}
-              <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+              <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link
                   to="/menu"
                   id="hero-cta-menu"
                   className="btn-qisir-primary inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-full px-7 py-3 text-base font-semibold"
                 >
-                  <span>Bekijk de menukaart</span>
+                  <span>{settings.hero_cta_text || 'Bekijk de menukaart'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
 
-                <a
-                  href={INSTAGRAM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  id="hero-cta-instagram"
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[#D8D3C5] bg-white px-6 py-3 text-base font-semibold text-[#1A2622] transition-all hover:border-[#259B8A] hover:text-[#259B8A]"
-                >
-                  <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
-                  <span>Volg @qisir_amsterdam</span>
-                </a>
+                {instagramHref && (
+                  <a
+                    href={instagramHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    id="hero-cta-instagram"
+                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[#D8D3C5] bg-white px-6 py-3 text-base font-semibold text-[#1A2622] transition-all hover:border-[#259B8A] hover:text-[#259B8A]"
+                  >
+                    <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                    <span>Volg {instagramHandle}</span>
+                  </a>
+                )}
               </div>
             </div>
 
-            {/* Sunlit Hero Photography Column */}
-            <div className="relative lg:col-span-6">
-              <div
-                className="bg-qisir-gradient pointer-events-none absolute -inset-2.5 rounded-[34px] opacity-15 blur-xl"
-                aria-hidden="true"
+            {/* Dynamic Hero Image OR Clean Typographic QISIR Card */}
+            <div className="lg:col-span-6">
+              <HeroVisualCard
+                key={settings.hero_image_url ?? 'no-hero-img'}
+                imageUrl={settings.hero_image_url}
+                badgeText={settings.hero_badge}
               />
-              <div className="relative overflow-hidden rounded-[28px] border border-[#E6E2D6] bg-white p-2.5 shadow-xl shadow-[#1A2622]/8">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-[20px]">
-                  <img
-                    src="/images/hero-spread.jpg"
-                    alt="Verse QISIR bulgursalade met granaatappel, verse munt, hummus en muhammara dip"
-                    className="h-full w-full object-cover"
-                    fetchPriority="high"
-                  />
-                </div>
-
-                {/* Anchored 100% Halal & Dagvers Seal */}
-                <div className="mt-3 sm:absolute sm:bottom-6 sm:left-6 sm:mt-0">
-                  <HalalBadge variant="overlay" />
-                </div>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Highlights / Sfeerblok */}
+      {/* Over QISIR Section (dynamic from site_settings) */}
       <section
-        id="aanbod"
-        aria-labelledby="aanbod-titel"
+        id="over-qisir"
+        aria-labelledby="over-qisir-titel"
         className="border-y border-[#E6E2D6]/80 bg-white py-16 sm:py-22"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
+          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-6">
               <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
-                Proef de sfeer
+                Onze keuken
               </p>
               <h2
-                id="aanbod-titel"
+                id="over-qisir-titel"
                 className="mt-2 font-display text-3xl font-normal tracking-tight text-[#1A2622] sm:text-4xl"
               >
-                Vers uit de QISIR-keuken
+                {settings.about_title}
               </h2>
-              <p className="mt-2.5 max-w-2xl text-base text-[#51635C]">
-                Van kleurrijke salades voor een lichte lunch tot een complete Verwenbox
-                om samen aan tafel van te genieten.
-              </p>
+
+              {settings.about_text.trim() && (
+                <div className="mt-5 space-y-4 whitespace-pre-line text-base leading-relaxed text-[#51635C]">
+                  {settings.about_text}
+                </div>
+              )}
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Link
+                  to="/menu"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#259B8A] transition-colors hover:text-[#1C7C6E]"
+                >
+                  <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
+                  <span>Ontdek de menukaart</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+
+                <span className="h-4 w-px bg-[#E6E2D6]" aria-hidden="true" />
+
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                >
+                  <Mail className="h-4 w-4 text-[#259B8A]" aria-hidden="true" />
+                  <span>Catering of vraag? Neem contact op</span>
+                </Link>
+              </div>
             </div>
 
-            <Link
-              to="/menu"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#259B8A] transition-colors hover:text-[#1C7C6E]"
-            >
-              <span>Volledige menukaart</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="lg:col-span-6">
+              <AboutVisualCard
+                key={settings.about_image_url ?? 'no-about-img'}
+                imageUrl={settings.about_image_url}
+              />
+            </div>
           </div>
+        </div>
+      </section>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2">
-            {HIGHLIGHTS.map((item) => (
+      {/* Clean Typographic Category Bar (visible when an about photo is uploaded so categories remain prominent) */}
+      {settings.about_image_url && (
+        <section aria-labelledby="assortiment-titel" className="pt-16 pb-2">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
+                  Op de menukaart
+                </p>
+                <h2
+                  id="assortiment-titel"
+                  className="mt-1 font-display text-3xl font-normal text-[#1A2622]"
+                >
+                  Vers uit onze keuken
+                </h2>
+              </div>
               <Link
-                key={item.id}
-                to={`/menu?categorie=${encodeURIComponent(item.categoryParam)}`}
-                id={`highlight-card-${item.id}`}
-                className="qisir-card qisir-card-hover group flex flex-col overflow-hidden rounded-3xl"
+                to="/menu"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#259B8A] hover:text-[#1C7C6E]"
               >
-                <div className="relative aspect-[16/10] overflow-hidden bg-[#F4F2E8]">
-                  <img
-                    src={item.image}
-                    alt={item.imageAlt}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                  />
-                  {item.id === 'verwenbox' && (
-                    <span className="bg-qisir-gradient absolute top-4 left-4 rounded-full px-3.5 py-1 text-xs font-semibold text-white shadow-sm">
-                      Favoriet voor catering
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between p-6">
-                  <div>
-                    <p className="text-xs font-semibold tracking-wider text-[#259B8A] uppercase">
-                      {item.subtitle}
-                    </p>
-                    <h3 className="mt-1.5 font-display text-2xl font-normal text-[#1A2622]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#51635C]">
-                      {item.description}
-                    </p>
-                  </div>
-
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#259B8A] transition-transform group-hover:translate-x-0.5">
-                    <span>Bekijk op de menukaart</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                </div>
+                <span>Volledige menukaart</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* What's Coming Soon Strip */}
-      <section aria-labelledby="binnenkort-titel" className="py-16 sm:py-20">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="rounded-[32px] border border-[#E6E2D6] bg-white p-7 shadow-xs sm:p-10 lg:p-12">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-[0.2em] text-[#259B8A] uppercase">
-                Over QISIR Amsterdam
-              </p>
-              <h2
-                id="binnenkort-titel"
-                className="mt-2 font-display text-3xl font-normal text-[#1A2622] sm:text-4xl"
-              >
-                Kleinschalig, ambachtelijk &amp; straks nóg dichterbij
-              </h2>
             </div>
 
-            <div className="mt-8 grid gap-6 md:grid-cols-3">
-              <div className="rounded-2xl bg-[#FAF9F5] p-6">
-                <div className="bg-qisir-gradient flex h-11 w-11 items-center justify-center rounded-xl text-white">
-                  <Coffee className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-4 font-display text-xl font-medium text-[#1A2622]">
-                  Rustig zitten in onze nieuwe zaak
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#51635C]">
-                  Binnenkort openen we de deuren van onze nieuwe vestiging in Amsterdam,
-                  waar je ontspannen kunt genieten van verse salades, broodjes en gebak.
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#FAF9F5] p-6">
-                <div className="bg-qisir-gradient flex h-11 w-11 items-center justify-center rounded-xl text-white">
-                  <ShoppingBag className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-4 font-display text-xl font-medium text-[#1A2622]">
-                  Online vooruit bestellen
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#51635C]">
-                  We werken achter de schermen aan een eenvoudige bestelservice zodat je
-                  straks direct online kunt vooruitbestellen zonder te wachten.
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#FAF9F5] p-6">
-                <div className="bg-qisir-gradient flex h-11 w-11 items-center justify-center rounded-xl text-white">
-                  <Sparkles className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-4 font-display text-xl font-medium text-[#1A2622]">
-                  Catering &amp; Verwenboxen
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#51635C]">
-                  Organiseer je een lunch op kantoor, babyshower of etentje thuis? Onze
-                  100% halal boxen worden vers op maat voor je samengesteld.
-                </p>
-              </div>
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {DEFAULT_CATEGORIES.map((category, idx) => (
+                <Link
+                  key={category}
+                  to={`/menu?categorie=${encodeURIComponent(category)}`}
+                  className="qisir-card qisir-card-hover group rounded-3xl p-5"
+                >
+                  <span className="font-display text-xs font-semibold text-[#259B8A]">
+                    0{idx + 1}
+                  </span>
+                  <h3 className="mt-2 font-display text-xl font-normal text-[#1A2622] group-hover:text-[#259B8A]">
+                    {category}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#51635C]">
+                    {CATEGORY_DESCRIPTIONS[category]}
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#259B8A]">
+                    <span>Bekijken</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Praktische Informatie */}
+      {/* Praktische Informatie (dynamisch uit site_settings) */}
       <section
         id="praktische-info"
         aria-labelledby="info-titel"
-        className="pb-6 sm:pb-12"
+        className="pt-16 pb-6 sm:pt-20 sm:pb-12"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
@@ -338,109 +431,94 @@ export function HomePage() {
                 </h3>
               </div>
 
-              <dl className="mt-5 space-y-2.5 text-sm">
-                <div className="flex items-baseline justify-between gap-4 border-b border-[#F2EFE6] pb-2">
-                  <dt className="text-[#51635C]">Woensdag – Zaterdag</dt>
-                  <dd className="tabular-price shrink-0 text-right font-semibold text-[#1A2622]">
-                    10:00 – 18:00
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 border-b border-[#F2EFE6] pb-2">
-                  <dt className="text-[#51635C]">Zondag</dt>
-                  <dd className="tabular-price shrink-0 text-right font-semibold text-[#1A2622]">
-                    11:00 – 17:00
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-[#51635C]">Maandag &amp; Dinsdag</dt>
-                  <dd className="shrink-0 text-right font-medium text-[#51635C]">
-                    Op aanvraag
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="mt-4 text-xs leading-relaxed text-[#51635C]">
-                * Richtlijntijden voor onze nieuwe vestiging. Definitieve openingstijden
-                delen we binnenkort via Instagram.
-              </p>
+              {settings.opening_hours.length > 0 ? (
+                <dl className="mt-5 space-y-2.5 text-sm">
+                  {settings.opening_hours.map((row, idx) => (
+                    <div
+                      key={`${row.day}-${idx}`}
+                      className="flex items-baseline justify-between gap-4 border-b border-[#F2EFE6] pb-2 last:border-b-0 last:pb-0"
+                    >
+                      <dt className="text-[#51635C]">{row.day}</dt>
+                      <dd className="tabular-price shrink-0 text-right font-semibold text-[#1A2622]">
+                        {row.hours}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-5 text-sm text-[#51635C]">
+                  Openingstijden volgen binnenkort.
+                </p>
+              )}
             </div>
 
-            {/* Adres in Amsterdam */}
+            {/* Locatie */}
             <div className="qisir-card rounded-3xl p-6 sm:p-7">
               <div className="flex items-center gap-3">
                 <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
                   <MapPin className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="font-display text-xl font-medium text-[#1A2622]">
-                  Locatie in Amsterdam
+                  Locatie
                 </h3>
               </div>
 
-              <address className="mt-5 space-y-1.5 text-sm not-italic text-[#51635C]">
-                <p className="font-semibold text-[#1A2622]">QISIR Amsterdam</p>
-                <p>Nieuwe vestiging — Amsterdam</p>
-                <p>Straatnaam &amp; huisnummer volgen binnenkort</p>
-                <p>1000 AA Amsterdam</p>
+              <address className="mt-5 whitespace-pre-line text-sm leading-relaxed not-italic text-[#51635C]">
+                {settings.address.trim() || 'Amsterdam'}
               </address>
-
-              <p className="mt-4 rounded-xl bg-[#FAF9F5] p-3 text-xs leading-relaxed text-[#51635C]">
-                We leggen momenteel de laatste hand aan onze nieuwe plek. Volg{' '}
-                <a
-                  href={INSTAGRAM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#259B8A] underline underline-offset-2"
-                >
-                  @qisir_amsterdam
-                </a>{' '}
-                voor de exacte openingsdatum.
-              </p>
             </div>
 
-            {/* Contactmogelijkheden */}
-            <div className="qisir-card rounded-3xl p-6 sm:p-7">
-              <div className="flex items-center gap-3">
-                <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
-                  <Mail className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="font-display text-xl font-medium text-[#1A2622]">
-                  Contact &amp; Catering
-                </h3>
+            {/* Contact & Instagram */}
+            <div className="qisir-card flex flex-col justify-between rounded-3xl p-6 sm:p-7">
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="bg-qisir-gradient-soft flex h-10 w-10 items-center justify-center rounded-xl text-[#259B8A]">
+                    <Mail className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="font-display text-xl font-medium text-[#1A2622]">
+                    Contact &amp; Catering
+                  </h3>
+                </div>
+
+                <ul className="mt-5 space-y-3 text-sm text-[#51635C]">
+                  {settings.phone.trim() && (
+                    <li>
+                      <a
+                        href={`tel:${settings.phone.replace(/[^+\d]/g, '')}`}
+                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                      >
+                        <Phone
+                          className="h-4 w-4 shrink-0 text-[#259B8A]"
+                          aria-hidden="true"
+                        />
+                        <span>{settings.phone}</span>
+                      </a>
+                    </li>
+                  )}
+
+                  {instagramHref && (
+                    <li>
+                      <a
+                        href={instagramHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-colors hover:text-[#259B8A]"
+                      >
+                        <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
+                        <span>{instagramHandle}</span>
+                      </a>
+                    </li>
+                  )}
+                </ul>
               </div>
 
-              <ul className="mt-5 space-y-3 text-sm text-[#51635C]">
-                <li>
-                  <a
-                    href={INSTAGRAM_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2.5 font-medium text-[#1A2622] transition-colors hover:text-[#259B8A]"
-                  >
-                    <InstagramIcon className="h-4 w-4 text-[#259B8A]" />
-                    <span>@qisir_amsterdam (DM voor vragen)</span>
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="mailto:hallo@qisiramsterdam.nl"
-                    className="flex items-center gap-2.5 transition-colors hover:text-[#259B8A]"
-                  >
-                    <Mail className="h-4 w-4 text-[#259B8A]" aria-hidden="true" />
-                    <span>hallo@qisiramsterdam.nl</span>
-                  </a>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 text-[#259B8A]" aria-hidden="true" />
-                  <span>020 – 000 0000 (binnenkort bereikbaar)</span>
-                </li>
-              </ul>
-
-              <div className="mt-5 pt-4 border-t border-[#F2EFE6]">
+              <div className="mt-6 border-t border-[#F2EFE6] pt-4">
                 <Link
-                  to="/menu?categorie=Boxen%20%26%20Catering"
+                  to="/contact"
+                  id="home-contact-cta"
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#259B8A] hover:text-[#1C7C6E]"
                 >
-                  <span>Bekijk onze Verwenboxen &amp; catering</span>
+                  <span>Stuur ons een bericht</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>

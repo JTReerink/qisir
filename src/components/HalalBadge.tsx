@@ -2,10 +2,19 @@ import { CheckCircle2, Leaf } from 'lucide-react'
 
 interface HalalBadgeProps {
   variant?: 'default' | 'compact' | 'overlay'
+  label?: string
+  subtitle?: string
   className?: string
 }
 
-export function HalalBadge({ variant = 'default', className = '' }: HalalBadgeProps) {
+export function HalalBadge({
+  variant = 'default',
+  label = '100% Halal & Dagvers',
+  subtitle,
+  className = '',
+}: HalalBadgeProps) {
+  const displayLabel = label.trim() || '100% Halal & Dagvers'
+
   if (variant === 'compact') {
     return (
       <div
@@ -15,7 +24,7 @@ export function HalalBadge({ variant = 'default', className = '' }: HalalBadgePr
           <Leaf className="h-3 w-3" aria-hidden="true" />
         </span>
         <span className="text-xs font-semibold tracking-wide text-[#1A2622]">
-          100% Halal &amp; Dagvers
+          {displayLabel}
         </span>
       </div>
     )
@@ -31,11 +40,11 @@ export function HalalBadge({ variant = 'default', className = '' }: HalalBadgePr
         </span>
         <div className="leading-tight">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-[#1A2622]">
-            <span>100% Halal &amp; Dagvers</span>
+            <span>{displayLabel}</span>
             <CheckCircle2 className="h-4 w-4 text-[#259B8A]" aria-hidden="true" />
           </div>
           <p className="mt-0.5 text-xs text-[#51635C]">
-            Elke ochtend vers bereid in Amsterdam
+            {subtitle ?? 'Elke ochtend vers bereid in Amsterdam'}
           </p>
         </div>
       </div>
@@ -51,10 +60,10 @@ export function HalalBadge({ variant = 'default', className = '' }: HalalBadgePr
       </span>
       <div className="leading-tight">
         <span className="block text-sm font-semibold text-[#1A2622]">
-          100% Halal &amp; Dagvers
+          {displayLabel}
         </span>
         <span className="block text-xs text-[#51635C]">
-          Huisgemaakt in onze eigen keuken
+          {subtitle ?? 'Huisgemaakt in onze eigen keuken'}
         </span>
       </div>
     </div>

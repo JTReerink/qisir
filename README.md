@@ -1,23 +1,24 @@
-# QISIR Amsterdam — Website & Menukaart Beheer
+# QISIR Amsterdam — Website, Menukaart, Contact & Beheer
 
-Moderne, toegankelijke website voor **QISIR Amsterdam** (*"Delicious fresh salads / 100% Halal"*), gebouwd met **Vite + React + TypeScript + Tailwind CSS** en **Supabase** als backend, volledig klaar voor deployment op **Cloudflare Pages**.
+Moderne, toegankelijke website voor **QISIR Amsterdam** (*"Delicious fresh salads / 100% Halal"*), gebouwd met **Vite + React + TypeScript + Tailwind CSS**, **Supabase** en **Cloudflare Workers (Static Assets + API)**.
 
 ## Overzicht van pagina's
-- **`/` (Home / Over QISIR):** Editorial hero met `"100% Halal & Dagvers"`-badge, aankondiging van de nieuwe vestiging in Amsterdam en online vooruit bestellen, visueel sfeerblok (*Salades & Dips*, *Hartig & Broodjes*, *Zoet & Gebak*, *De Verwenbox*) en praktische info.
-- **`/menu` (Menukaart):** Haalt alle gerechten live op uit Supabase (`dishes`, gesorteerd op `sort_order` en `created_at`), gegroepeerd per categorie met interactieve allergenenfilters, beschikbaarheid-toggle, rustige QISIR-placeholder voor gerechten zonder foto en allergenen-disclaimer.
-- **`/admin` (Beheer):** Beveiligd met Supabase Auth (e-mail + wachtwoord), ontworpen voor mobiel en tablet. Directe beschikbaarheidsschakelaar, toevoegen/bewerken/verwijderen, vaste + vrije categorieën, alle 11 standaard allergenen en client-side HTML Canvas beeldcompressie (max. 1200px, WebP/JPEG ~150 KB) naar Storage bucket `dish-images` inclusief automatisch opschonen van oude foto's.
+- **`/` (Home / Over QISIR):** Volledig dynamisch uit `site_settings` (`id = 1`). Toont eigen `hero_image_url` en `about_image_url` (of een rustige typografische QISIR-kaart als er nog geen foto is geüpload), plus openingstijden, adres, telefoon en Instagram.
+- **`/menu` (Menukaart):** Haalt alle gerechten live op uit Supabase (`dishes`), gegroepeerd per categorie met interactieve allergenenfilters, beschikbaarheid-toggle, QISIR-placeholder en allergenen-disclaimer.
+- **`/contact` (Contact & Catering):** Dynamisch formulier opgebouwd uit `site_settings.contact_fields` (`text`, `email`, `tel`, `textarea`, `select`), anti-spam honeypot, directe opslag in `contact_messages` en e-mailnotificatie via Cloudflare Worker `POST /api/contact`.
+- **`/admin` (Beheer — 4 mobielvriendelijke tabbladen):**
+  1. **Gerechten:** Menukaart beheren, directe beschikbaarheidsschakelaar, foto-compressie (`dish-images`, max. 1200px, ~150 KB).
+  2. **Teksten & Foto's:** Alle website-teksten, openingstijden-rijen en eigen `hero_image_url` / `about_image_url` uploaden met compressie (`site-images`, max. 1400px, ~200 KB).
+  3. **Contact & Formulier:** Ontvangend e-mailadres in `private_settings`, contactteksten en een visuele **Formulier-bouwer** voor `contact_fields`.
+  4. **Berichten:** Ingezonden berichten uit `contact_messages` lezen, als gelezen/ongelezen markeren of verwijderen.
 
 ## 1. Logo toevoegen
-Plaats het officiële QISIR-logo als `public/logo.png`. Zolang `public/logo.png` nog niet aanwezig is, toont de website automatisch een verzorgde QISIR-fallback in de huisstijlkleuren (`#259B8A` → `#BFC849`).
+Plaats het officiële QISIR-logo als `public/logo.png`. Zolang `public/logo.png` ontbreekt, toont de website automatisch het QISIR-penseelstreek SVG-embleem.
 
 ## 2. Supabase instellen
-1. Open je Supabase-project en voer het script [`supabase/schema.sql`](./supabase/schema.sql) uit in de **SQL Editor**. Dit maakt de tabel `dishes`, de RLS-beveiligingsregels en de publieke Storage bucket `dish-images` aan.
+1. Voer [`supabase/schema.sql`](./supabase/schema.sql) uit in de **Supabase SQL Editor**. Dit maakt de tabellen `dishes`, `site_settings`, `private_settings` en `contact_messages` aan, inclusief RLS-regels en de Storage buckets `dish-images` en `site-images`.
 2. Maak onder **Authentication → Users** een beheerdersaccount aan (e-mail + wachtwoord) voor `/admin`.
-3. Kopieer `.env.example` naar `.env` en vul jouw projectgegevens in:
-   ```env
-   VITE_SUPABASE_URL=https://jouw-project-id.supabase.co
-   VITE_SUPABASE_ANON_KEY=jouw-supabase-anon-public-key
-   ```
+3. Kopieer `.env.example` naar `.env` voor lokaal ontwikkelen.
 
 ## 3. Lokaal starten
 ```bash
@@ -26,10 +27,17 @@ npm run dev
 ```
 
 ## 4. Deployen op Cloudflare (Workers & Pages)
-1. Ga in het Cloudflare Dashboard naar **Workers & Pages → + Create application → From Git repository** en kies je GitHub-repository.
-2. Laat de standaardinstellingen staan:
-   - **Project name:** `qisir`
+1. Koppel je GitHub-repository via **Workers & Pages → + Create application → From Git repository**.
+2. Standaardinstellingen:
    - **Build command:** `npm run build`
    - **Deploy command:** `npx wrangler deploy`
-3. Voeg onder **Build variables** (of na de eerste deploy onder **Settings → Builds → Variables and secrets**) zowel `VITE_SUPABASE_URL` als `VITE_SUPABASE_ANON_KEY` toe en herdeploy indien nodig.
-4. Het bestand `wrangler.jsonc` (`"not_found_handling": "single-page-application"`) serveert automatisch `./dist` en zorgt dat directe bezoeken aan `/menu` en `/admin` altijd goed laden.
+3. **Build variables** (nodig tijdens `npm run build` voor Vite):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+4. **Worker Runtime Secrets** (onder **Settings → Variables and Secrets** voor `POST /api/contact` e-mailnotificaties):
+   - `SUPABASE_URL` (dezelfde URL als `VITE_SUPABASE_URL`)
+   - `SUPABASE_SERVICE_ROLE_KEY` (uit Supabase → Project Settings → API, om `private_settings.contact_recipient_email` op te halen)
+   - `RESEND_API_KEY` (optioneel: als deze ontbreekt, werkt het contactformulier gewoon door via Supabase-opslag en retourneert `/api/contact` status `200` met `emailSent: false`)
+   - `CONTACT_FALLBACK_EMAIL` (optioneel terugval-adres als `private_settings` leeg is)
+   - `RESEND_FROM_EMAIL` (optioneel afzenderadres bij Resend, standaard `QISIR Amsterdam <onboarding@resend.dev>`)
+5. [`wrangler.jsonc`](./wrangler.jsonc) routeert `/api/*` naar [`worker/index.ts`](./worker/index.ts) en serveert alle frontend-routes (`/menu`, `/contact`, `/admin`) als SPA vanuit `./dist`.
